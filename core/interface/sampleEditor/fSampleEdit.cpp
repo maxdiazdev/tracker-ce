@@ -4,6 +4,7 @@
 #include "core/songTimer.h"
 #include "fileManager.h"
 #include "mtAudioEngine.h"
+#include "mtEffectEQ.h"
 #include "mtPadBoard.h"
 #include "mtPadsBacklight.h"
 #include "mtSequencer.h"
@@ -11,6 +12,7 @@
 #include "ptfx_manager.h"
 #include "util_math.h"
 
+#include <cmath>
 #include <cr_section_macros.h>
 
 __NOINIT(EXTERNAL_RAM) strTrackerSpectrum cSampleEditor::spectrumData[2];
@@ -26,6 +28,13 @@ static const uint16_t mainScreenFramePlaces[4][4] = {
     { (800 / 8) * 1 + 1, 424, 800 / 8 - 3, 55 },
     { (800 / 8) * 2 + 1, 424, 800 / 8 - 3, 55 },
     { (800 / 8) * 6 + 1, 31, 800 / 4 - 3, 391 },
+};
+
+// EQ: the frame marks the label, the graph spans the columns above
+static const uint16_t eqScreenFramePlaces[3][4] = {
+    { (800 / 8) * 0 + 1, 425, 800 / 8 - 3, 53 },
+    { (800 / 8) * 1 + 1, 425, 800 / 8 - 3, 53 },
+    { (800 / 8) * 2 + 1, 425, 800 / 8 - 3, 53 },
 };
 
 static const uint16_t paramsScreenFramePlaces[6][4] = {
@@ -892,7 +901,8 @@ void cSampleEditor::reloadFrameData(enScreenType s)
 
         for (uint8_t i = 0; i < frameData.placesCount; i++)
         {
-            frameData.places[i] = &paramsScreenFramePlaces[i][0];
+            frameData.places[i] =
+              isEqLayout() ? &eqScreenFramePlaces[i][0] : &paramsScreenFramePlaces[i][0];
         }
     }
 }
@@ -1414,8 +1424,16 @@ void cSampleEditor::modParameter(int16_t value, uint8_t idx)
     float localParam = effectDisplayParamsToAdjust[currentEffectIdx].parameter[idx];
     float localVal = (value * params.changeStep[idx]);
 
+    // EQ frequencies move by musical steps, the same fraction of an octave on every band
+    static constexpr float kEqFreqStepsPerOctave = 24.0f;
+    const bool isEqFreq = currentEffectIdx == editorEffectEQ &&
+                          (idx == mtEffectEQ::FREQ_LOW || idx == mtEffectEQ::FREQ_MID ||
+                           idx == mtEffectEQ::FREQ_HIGH);
+    const float newParam = isEqFreq ? localParam * powf(2.0f, value / kEqFreqStepsPerOctave)
+                                    : localParam + localVal;
+
     effectDisplayParamsToAdjust[currentEffectIdx].parameter[idx] =
-      clamp<float>(localParam + localVal,
+      clamp<float>(newParam,
                    params.downConstrain[idx],
                    params.upConstrain[idx]);
 
@@ -1463,11 +1481,56 @@ void cSampleEditor::setDefaultParameter(uint8_t idx)
 
 int cSampleEditor::getSelectedParameterIdx()
 {
-    return effectScreenPage * kEffectPageParams + selectedPlace[enScreenType::effectScreen];
+    return paramAtSlot(selectedPlace[enScreenType::effectScreen]);
+}
+
+// EQ pages: Freq, Gain, Width, one column per band
+static constexpr uint8_t kEqPages = 3;
+static constexpr uint8_t kEqPageParams = 3;
+static const uint8_t kEqPageLayout[kEqPages][kEqPageParams] = {
+    { mtEffectEQ::FREQ_LOW, mtEffectEQ::FREQ_MID, mtEffectEQ::FREQ_HIGH },
+    { mtEffectEQ::LEVEL_LOW, mtEffectEQ::LEVEL_MID, mtEffectEQ::LEVEL_HIGH },
+    { mtEffectEQ::Q_LOW, mtEffectEQ::Q_MID, mtEffectEQ::Q_HIGH },
+};
+
+bool cSampleEditor::isEqLayout()
+{
+    return currentEffectIdx == editorEffectEQ;
+}
+
+int cSampleEditor::paramAtSlot(uint8_t slot)
+{
+    if (isEqLayout())
+    {
+        return (slot < kEqPageParams && effectScreenPage < kEqPages)
+                 ? kEqPageLayout[effectScreenPage][slot]
+                 : -1;
+    }
+    return effectScreenPage * kEffectPageParams + slot;
+}
+
+int cSampleEditor::slotOfParam(int param)
+{
+    if (isEqLayout())
+    {
+        for (uint8_t slot = 0; slot < kEqPageParams && effectScreenPage < kEqPages; slot++)
+        {
+            if (kEqPageLayout[effectScreenPage][slot] == param)
+            {
+                return slot;
+            }
+        }
+        return -1;
+    }
+    const int slot = param - effectScreenPage * kEffectPageParams;
+    return (slot >= 0 && slot < kEffectPageParams) ? slot : -1;
 }
 
 int cSampleEditor::getParamsPagesCount()
 {
+    if (isEqLayout())
+        return kEqPages;
+
     if (getCurrentEffectDisplayParams().paramsNumber == 0)
         return 0;
 
@@ -1478,6 +1541,9 @@ int cSampleEditor::getParamsPagesCount()
 
 int cSampleEditor::getCurrentPageParams()
 {
+    if (isEqLayout())
+        return kEqPageParams;
+
     assert((int)effectScreenPage * kEffectPageParams <=
            (int)getCurrentEffectDisplayParams().paramsNumber);
 

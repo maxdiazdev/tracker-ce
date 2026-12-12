@@ -145,7 +145,7 @@ const char* const labelText[9] = { (const char* const)"Low",       (const char* 
                                    (const char* const)"High",      (const char* const)"High freq",
                                    (const char* const)"High Width" };
 float upConstrain[9] = { 12.0f, 200.0f, 5.0f, 12.0f, 8000.0f, 5.0f, 12.0f, 20000.0f, 5.0f };
-float downConstrain[9] = { -12.0f, 10.0f, 0.5f, -12.0f, 100.0f, 0.5f, -12.0f, 8000.0f, 0.5f };
+float downConstrain[9] = { -12.0f, 20.0f, 0.5f, -12.0f, 100.0f, 0.5f, -12.0f, 8000.0f, 0.5f };
 float changeStep[9] = { 0.05f, 1.0f, 0.05f, 0.05f, 10.0f, 0.05f, 0.05f, 100.0f, 0.05f };
 float displayMult[9] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
 

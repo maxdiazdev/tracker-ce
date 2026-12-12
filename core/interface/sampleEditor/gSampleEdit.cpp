@@ -24,12 +24,12 @@ void cSampleEditor::initDisplayControls()
     frameProperties.data = &frameData;
     frame = display.createControl<cFrame>(&frameProperties);
 
-    // EQ curve: over the empty space right of the EQ's bars (created before blankSpaceCover so it
+    // EQ curve: above the labels, over the full-width cover (created before blankSpaceCover so it
     // is drawn on top of it)
     strControlProperties eqCurveProperties;
-    eqCurveProperties.x = (800 / 8) * kEffectPageParams + 1;
+    eqCurveProperties.x = 1;
     eqCurveProperties.y = 29;
-    eqCurveProperties.w = (800 / 8) * (8 - kEffectPageParams) - 2;
+    eqCurveProperties.w = 800 - 2;
     eqCurveProperties.h = 394;
     eqCurveProperties.style = 0;
     eqCurveProperties.data = &eqCurveData;
@@ -309,16 +309,13 @@ void cSampleEditor::showMainScreen()
 }
 void cSampleEditor::showEffectParamsScreen()
 {
-    int visibleParamsCount = clamp(getCurrentEffectDisplayParams().paramsNumber -
-                                     (effectScreenPage * kEffectPageParams),
-                                   0,
-                                   kEffectPageParams);
-    // Bars & Parameter Lists
+    int visibleParamsCount = getCurrentPageParams();
+    // Bars & Parameter Lists (the EQ shows its graph instead of bars)
     for (uint8_t i = 0; i < 8; i++)
     {
         if (i < visibleParamsCount)
         {
-            int paramIdx = i + effectScreenPage * kEffectPageParams;
+            int paramIdx = paramAtSlot(i);
             if (i < kEffectPageParams && isParameterList(paramIdx))
             {
                 display.setControlHide(bar[i]);
@@ -348,7 +345,10 @@ void cSampleEditor::showEffectParamsScreen()
                     display.refreshControl(paramList[i]);
                 }
                 display.setControlValue(bar[i], paramsBarValue[paramIdx]);
-                display.setControlShow(bar[i]);
+                if (isEqLayout())
+                    display.setControlHide(bar[i]);
+                else
+                    display.setControlShow(bar[i]);
                 display.refreshControl(bar[i]);
             }
         }
@@ -367,7 +367,7 @@ void cSampleEditor::showEffectParamsScreen()
 
     for (uint8_t i = 0; i < kEffectPageParams; i++)
     {
-        int paramIdx = i + effectScreenPage * kEffectPageParams;
+        int paramIdx = paramAtSlot(i);
 
         if (i < visibleParamsCount)
         {
@@ -483,9 +483,10 @@ void cSampleEditor::showEffectParamsScreen()
     display.setControlHide(popupProgressBar);
     display.refreshControl(popupProgressBar);
 
-    // empty space cover
-    display.setControlSize(blankSpaceCover, (800 / 8) * (8 - visibleParamsCount) - 2, -1);
-    display.setControlPosition(blankSpaceCover, (800 / 8) * visibleParamsCount + 1, -1);
+    // empty space cover (the EQ's graph sits on it, full width)
+    const int coverFrom = isEqLayout() ? 0 : visibleParamsCount;
+    display.setControlSize(blankSpaceCover, (800 / 8) * (8 - coverFrom) - 2, -1);
+    display.setControlPosition(blankSpaceCover, (800 / 8) * coverFrom + 1, -1);
     display.setControlShow(blankSpaceCover);
     display.refreshControl(blankSpaceCover);
 
@@ -540,6 +541,11 @@ void cSampleEditor::showFrame()
     display.setControlValue(frame, selectedPlace[screenType]);
     display.setControlShow(frame);
     display.refreshControl(frame);
+
+    if (isEqCurveShown())
+    {
+        refreshEqCurve(); // the selected band's dot
+    }
 }
 
 void cSampleEditor::resizeWaveform()
@@ -608,8 +614,8 @@ void cSampleEditor::hideEffectList()
 
 void cSampleEditor::showParameterBar(uint8_t n)
 {
-    int barIdx = n - effectScreenPage * kEffectPageParams;
-    if (barIdx < 0 || barIdx >= kEffectPageParams)
+    int barIdx = slotOfParam(n);
+    if (barIdx < 0 || isEqLayout())
         return;
 
     if (isParameterList(n))
@@ -632,8 +638,8 @@ void cSampleEditor::showParameterBar(uint8_t n)
 }
 void cSampleEditor::showParameterLabel(uint8_t n)
 {
-    int barIdx = n - effectScreenPage * kEffectPageParams;
-    if (barIdx < 0 || barIdx >= kEffectPageParams)
+    int barIdx = slotOfParam(n);
+    if (barIdx < 0)
         return;
 
     display.setControlText2(label[barIdx], parameterValueLabelPtr[n]);

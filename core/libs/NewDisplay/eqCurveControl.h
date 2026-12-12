@@ -8,7 +8,7 @@
 struct strEqCurveData
 {
     static constexpr uint8_t kPoints = 98; // one every kStep pixels
-    static constexpr uint8_t kStep = 4;
+    static constexpr uint8_t kStep = 8;
     static constexpr uint8_t kGridLines = 3;
     static constexpr uint8_t kBands = 3;
 
@@ -30,6 +30,7 @@ struct strEqCurveData
 
     int16_t bandX[kBands]; // < 0: band not drawn
     int16_t bandY[kBands];
+    int8_t selectedBand; // drawn larger, -1: none
 
     int16_t gridX[kGridLines];
     const char* gridText[kGridLines];

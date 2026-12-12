@@ -346,6 +346,10 @@ class cSampleEditor : public ModuleBase
     int getSelectedParameterIdx();
     int getParamsPagesCount();
     int getCurrentPageParams();
+    // the parameter in slot (column) n of the current page, -1: none; and the reverse
+    int paramAtSlot(uint8_t slot);
+    int slotOfParam(int param);
+    bool isEqLayout(); // EQ: pages by kind (Freq, Gain, Width), the graph instead of bars
     bool areThereMoreThanOneParamsPage();
 
     //*******************

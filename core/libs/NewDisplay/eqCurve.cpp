@@ -133,14 +133,14 @@ void cEqCurve::update()
     }
     API_END();
 
-    API_POINT_SIZE(64);
-    API_BEGIN(FTPOINTS);
     for (uint8_t i = 0; i < strEqCurveData::kBands; i++)
     {
         if (curve->bandX[i] >= 0)
         {
+            API_POINT_SIZE(i == curve->selectedBand ? 112 : 64);
+            API_BEGIN(FTPOINTS);
             API_VERTEX2F(x0 + curve->bandX[i], posY + curve->bandY[i]);
+            API_END();
         }
     }
-    API_END();
 }

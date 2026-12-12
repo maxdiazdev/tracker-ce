@@ -1,5 +1,4 @@
-// Sample Editor EQ: the EQ curve drawn over the spectrum of the selection, right of the EQ's
-// bars. The original spectrum is analysed when the EQ screen opens; the rendered one after
+// Sample Editor EQ: the EQ curve drawn over the spectrum of the selection, above the labels. The original spectrum is analysed when the EQ screen opens; the rendered one after
 // Preview has processed the selection, until a parameter changes.
 
 #include "sampleEditor/sampleEditor.h"
@@ -23,7 +22,8 @@ constexpr float kMinFreq = 20.0f;
 constexpr float kDecades = 3.0f; // 20 Hz .. 20 kHz
 constexpr float kCurveRangeDb = 15.0f; // the curve spans +-15 dB
 constexpr float kSpectrumRangeDb = 60.0f; // the spectrum spans its loudest point -60 dB
-constexpr int16_t kPlotLeft = 5;
+constexpr int16_t kPlotLeft =
+  (800 - 2 - (strEqCurveData::kPoints - 1) * strEqCurveData::kStep) / 2; // centred
 constexpr int16_t kPlotTop = 8;
 constexpr int16_t kLabelsHeight = 18;
 
@@ -236,6 +236,10 @@ void cSampleEditor::refreshEqCurve()
         eqCurveData.bandX[i] = freqX(freq);
         eqCurveData.bandY[i] = dbToY(sampleEditorEQ.getResponseDb(freq));
     }
+
+    // the selected parameter's band (the EQ's parameters go Level, Freq, Width per band)
+    const int selected = getSelectedParameterIdx();
+    eqCurveData.selectedBand = (selected >= 0) ? selected / 3 : -1;
 
     display.refreshControl(eqCurve);
 }
