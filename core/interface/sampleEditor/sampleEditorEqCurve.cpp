@@ -8,12 +8,14 @@
 #include "util_math.h"
 
 #include "AudioStream.h"
+#include "mtAudioEngine.h"
 #include <algorithm>
 #include <cmath>
 #include <cr_section_macros.h>
 #include <utility>
 
 __NOINIT(EXTERNAL_RAM) strEqCurveData cSampleEditor::eqCurveData;
+extern uint8_t externalRamScratchBuff[];
 
 namespace
 {
@@ -31,13 +33,20 @@ constexpr uint16_t kFftSize = 4096;
 constexpr uint8_t kFftBits = 12;
 constexpr uint8_t kMaxFrames = 16;
 
-__NOINIT(EXTERNAL_RAM) float fftRe[kFftSize];
-__NOINIT(EXTERNAL_RAM) float fftIm[kFftSize];
-__NOINIT(EXTERNAL_RAM) float fftWindow[kFftSize];
-__NOINIT(EXTERNAL_RAM) float fftCos[kFftSize / 2];
-__NOINIT(EXTERNAL_RAM) float fftSin[kFftSize / 2];
-__NOINIT(EXTERNAL_RAM) float fftPower[kFftSize / 2 + 1];
-bool fftTablesReady = false;
+// The analysis buffers borrow the shared scratch memory for the length of one analysis, as the
+// SD preview, the file browsers, plugin effects and export do: none of them runs on the EQ
+// screen (the SD preview is stopped first). Nothing is kept there between analyses.
+constexpr uint32_t kScratchOffset = 384 * 1024; // past the SD preview's 320 KB, for margin
+float* fftRe;
+float* fftIm;
+float* fftWindow;
+float* fftCos;
+float* fftSin;
+float* fftPower;
+constexpr uint32_t kScratchBytes =
+  sizeof(float) * (3 * kFftSize + 2 * (kFftSize / 2) + (kFftSize / 2 + 1));
+static_assert(kScratchOffset + kScratchBytes <= SHARED_SCRATCH_MEMORY_SIZE,
+              "EQ spectrum buffers exceed the shared scratch memory");
 
 float pointFreq(float point)
 {
@@ -51,12 +60,21 @@ int16_t freqX(float freq)
     return (int16_t)(x + 0.5f);
 }
 
-void prepareFftTables()
+void prepareFftBuffers()
 {
-    if (fftTablesReady)
-    {
-        return;
-    }
+    float* next = reinterpret_cast<float*>(externalRamScratchBuff + kScratchOffset);
+    fftRe = next;
+    next += kFftSize;
+    fftIm = next;
+    next += kFftSize;
+    fftWindow = next;
+    next += kFftSize;
+    fftCos = next;
+    next += kFftSize / 2;
+    fftSin = next;
+    next += kFftSize / 2;
+    fftPower = next;
+
     for (uint16_t i = 0; i < kFftSize; i++)
     {
         fftWindow[i] = 0.5f - 0.5f * cosf(2 * M_PI * i / (kFftSize - 1));
@@ -66,7 +84,6 @@ void prepareFftTables()
         fftCos[i] = cosf(2 * M_PI * i / kFftSize);
         fftSin[i] = -sinf(2 * M_PI * i / kFftSize);
     }
-    fftTablesReady = true;
 }
 
 // in-place radix-2 FFT of fftRe/fftIm
@@ -266,7 +283,8 @@ void cSampleEditor::analyseEqSpectrum(strEqCurveData::Spectrum which)
         return;
     }
 
-    prepareFftTables();
+    engine.getSdPlayer()->stop(); // the SD preview streams through the same memory
+    prepareFftBuffers();
     for (uint16_t i = 0; i <= kFftSize / 2; i++)
     {
         fftPower[i] = 0.0f;
