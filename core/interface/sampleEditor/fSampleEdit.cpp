@@ -336,6 +336,11 @@ void cSampleEditor::update()
             {
                 processingInProgress = false; // kasowanie dopiero  tutaj zeby moc odpalic play po
                                               // przeprocesowaniu wszystkich danych
+                if (isEqCurveShown())
+                {
+                    analyseEqSpectrum(strEqCurveData::kRendered);
+                    refreshEqCurve();
+                }
                 functPlay();
             }
         }
@@ -1419,6 +1424,12 @@ void cSampleEditor::modParameter(int16_t value, uint8_t idx)
     setPreviewFunction();
     currentEffect->clearProcessedData();
     refreshParameter(idx);
+
+    if (isEqCurveShown())
+    {
+        eqCurveData.showSpectrum[strEqCurveData::kRendered] = false; // cleared above
+        refreshEqCurve();
+    }
 }
 
 void cSampleEditor::setDefaultParameter(uint8_t idx)
@@ -1442,6 +1453,12 @@ void cSampleEditor::setDefaultParameter(uint8_t idx)
     setPreviewFunction();
     currentEffect->clearProcessedData();
     refreshParameter(idx);
+
+    if (isEqCurveShown())
+    {
+        eqCurveData.showSpectrum[strEqCurveData::kRendered] = false; // cleared above
+        refreshEqCurve();
+    }
 }
 
 int cSampleEditor::getSelectedParameterIdx()

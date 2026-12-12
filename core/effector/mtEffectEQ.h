@@ -33,6 +33,10 @@ class mtEffectEQ : public mtEffect
     virtual bool getProcessState() override;
     virtual uint32_t getExpectedProcessLength() override;
 
+    // The gain the current settings apply at freq, in dB, with the same filters and the same
+    // band skipping as processBlock(). Used to draw the EQ curve.
+    float getResponseDb(float freq) const;
+
   private:
     float calculateBandwidth(float freq, float q);
     struct EqContext

@@ -24,6 +24,17 @@ void cSampleEditor::initDisplayControls()
     frameProperties.data = &frameData;
     frame = display.createControl<cFrame>(&frameProperties);
 
+    // EQ curve: over the empty space right of the EQ's bars (created before blankSpaceCover so it
+    // is drawn on top of it)
+    strControlProperties eqCurveProperties;
+    eqCurveProperties.x = (800 / 8) * kEffectPageParams + 1;
+    eqCurveProperties.y = 29;
+    eqCurveProperties.w = (800 / 8) * (8 - kEffectPageParams) - 2;
+    eqCurveProperties.h = 394;
+    eqCurveProperties.style = 0;
+    eqCurveProperties.data = &eqCurveData;
+    eqCurve = display.createControl<cEqCurve>(&eqCurveProperties);
+
     labelArrow.bitmaps[0].bitmapIndex = displayArrowU;
     labelArrow.bitmaps[0].xValue = (800 / 8) * 6 + (800 / 16);
     labelArrow.bitmaps[0].yValue = 450;
@@ -268,6 +279,7 @@ void cSampleEditor::showMainScreen()
     showSpectrumPoints();
 
     hidePlayhead();
+    hideEqCurve();
     // frame
     if (editorInstrument->isActive || selectedPlace[screenType] == effectButton)
         showFrame();
@@ -453,6 +465,16 @@ void cSampleEditor::showEffectParamsScreen()
     hidePlayhead();
     // frame
     showFrame();
+
+    // EQ curve
+    if (currentEffectIdx == editorEffectEQ)
+    {
+        showEqCurve();
+    }
+    else
+    {
+        hideEqCurve();
+    }
 
     // title label
     showTitleBar(paramsScreenLabel);
@@ -797,6 +819,7 @@ void cSampleEditor::showStopLabel()
 // schowanie zbędnych kontrolek przy np. pokazywaniu listy instrumentów
 void cSampleEditor::hideUselessControls()
 {
+    display.setControlHide(eqCurve);
     display.setControlHide(spectrumPoints);
     display.setControlHide(effectList);
     display.setControlHide(playhead);

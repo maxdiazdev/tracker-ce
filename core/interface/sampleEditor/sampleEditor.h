@@ -258,6 +258,13 @@ class cSampleEditor : public ModuleBase
     virtual void destroyDisplayControls() {}
     void showMainScreen();
     void showEffectParamsScreen();
+
+    // EQ curve over the sample's spectrum, right of the EQ's bars (sampleEditorEqCurve.cpp)
+    bool isEqCurveShown();
+    void showEqCurve();
+    void hideEqCurve();
+    void refreshEqCurve();
+    void analyseEqSpectrum(strEqCurveData::Spectrum which);
     //*******************
     //******************* GRAPHIC OPERATIONS
     void showTitleBar(const char* title);
@@ -380,6 +387,9 @@ class cSampleEditor : public ModuleBase
     hControl frame;
     hControl popupProgressBar;
     hControl bgLabel;
+    hControl eqCurve;
+    static strEqCurveData eqCurveData;
+    float eqSpectrumRefDb = 0.0f; // the original's loudest point; the rendered one shares it
 
     // DISPLAY CONTROLS DATA
     strList effectListData;

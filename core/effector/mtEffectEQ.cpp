@@ -174,6 +174,54 @@ uint32_t mtEffectEQ::getExpectedProcessLength()
     return confirmed[0].selection.length;
 }
 
+// Magnitude of one band at freq: H = ((1 + g) + (1 - g) * A(z)) / 2, A being the allpass of
+// computeSample(), A(z) = (a - b z^-1 + z^-2) / (1 - b z^-1 + a z^-2), b = d (1 + a)
+static float bandMagnitude(float freq, float centre, float bandwidth, float level)
+{
+    const float g = level >= 0 ? (1 + level * 3 / 12) : (1 + level * 0.8 / 12);
+    const float d = cosf(2 * M_PI * centre / AUDIO_SAMPLE_RATE_EXACT);
+    const float c = tanf(M_PI * bandwidth / AUDIO_SAMPLE_RATE_EXACT);
+    const float a = (1.0f - c) / (1.0f + c);
+    const float b = d * (1.0f + a);
+
+    const float w = 2 * M_PI * freq / AUDIO_SAMPLE_RATE_EXACT;
+    const float c1 = cosf(w), s1 = sinf(w);
+    const float c2 = cosf(2 * w), s2 = sinf(2 * w);
+
+    // z^-1 = c1 - j s1, z^-2 = c2 - j s2
+    const float numRe = a - b * c1 + c2;
+    const float numIm = b * s1 - s2;
+    const float denRe = 1.0f - b * c1 + a * c2;
+    const float denIm = b * s1 - a * s2;
+    const float denMag2 = denRe * denRe + denIm * denIm;
+    const float aRe = (numRe * denRe + numIm * denIm) / denMag2;
+    const float aIm = (numIm * denRe - numRe * denIm) / denMag2;
+
+    const float hRe = 0.5f * ((1 + g) + (1 - g) * aRe);
+    const float hIm = 0.5f * (1 - g) * aIm;
+    return sqrtf(hRe * hRe + hIm * hIm);
+}
+
+float mtEffectEQ::getResponseDb(float freq) const
+{
+    float magnitude = 1.0f;
+
+    if (levelLow != 1) // processBlock() skips these bands too
+    {
+        magnitude *= bandMagnitude(freq, freqLow, bwLow, levelLow);
+    }
+    if (levelMid != 1)
+    {
+        magnitude *= bandMagnitude(freq, freqMid, bwMid, levelMid);
+    }
+    if (levelHigh != 1)
+    {
+        magnitude *= bandMagnitude(freq, freqHigh, bwHigh, levelHigh);
+    }
+
+    return 20.0f * log10f(magnitude > 1e-6f ? magnitude : 1e-6f);
+}
+
 float mtEffectEQ::calculateBandwidth(float freq, float q)
 {
     freq = clamp<float>(freq, 0.0f, frequencyMax);
