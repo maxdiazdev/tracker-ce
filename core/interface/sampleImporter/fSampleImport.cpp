@@ -934,6 +934,7 @@ static void functRename()
     SI->playFromPads(INTERFACE_BUTTON_PREVIEW, buttonRelease, -1);
 
     SI->keyboardManager.fillName(mtProject.instrument[SI->selectedSlot].sample.file_name);
+    SI->clearPadSlotLights(); // before the keyboard lights F, J and Caps Lock, not after
     SI->keyboardManager.activateKeyboard(SAMPLE_NAME_SIZE);
 
     SI->ip->clearButtonsRange(interfaceButton0, interfaceButton7);
