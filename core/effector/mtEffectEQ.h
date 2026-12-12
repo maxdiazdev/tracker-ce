@@ -37,6 +37,10 @@ class mtEffectEQ : public mtEffect
     // band skipping as processBlock(). Used to draw the EQ curve.
     float getResponseDb(float freq) const;
 
+    // Streaming Preview: how much of the selection the current render has processed
+    void resetRenderPosition() { processedSamples = 0; }
+    uint32_t getRenderedSamples() const { return processedSamples; }
+
   private:
     float calculateBandwidth(float freq, float q);
     struct EqContext

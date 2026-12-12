@@ -265,6 +265,16 @@ class cSampleEditor : public ModuleBase
     void hideEqCurve();
     void refreshEqCurve();
     void analyseEqSpectrum(strEqCurveData::Spectrum which);
+
+    // EQ Preview streams: it plays as soon as the first block is rendered, the render runs on
+    // ahead of the playhead, and the controls stay live; a change re-renders while it plays
+    bool eqStreamPlaying = false;
+    bool eqRenderAgain = false; // a parameter changed during a render: render once more
+    void startEqPreview();
+    void startEqRender();
+    void onEqParameterChanged();
+    void onEqRenderFinished();
+    void settleEqRender(); // finishes a running render, stops the Preview (Apply, Back, exit)
     //*******************
     //******************* GRAPHIC OPERATIONS
     void showTitleBar(const char* title);

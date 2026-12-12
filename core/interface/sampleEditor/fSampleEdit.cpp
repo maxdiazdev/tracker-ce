@@ -289,6 +289,11 @@ void cSampleEditor::update()
         currentEffect->update();
         if (!currentEffect->getProcessingSelectionState())
         {
+            if (isEqLayout())
+            {
+                onEqRenderFinished();
+            }
+
             if (currentEffect->isDataLoaded() || applyingProgress)
             {
                 reloadSpectrumData();
@@ -345,11 +350,6 @@ void cSampleEditor::update()
             {
                 processingInProgress = false; // kasowanie dopiero  tutaj zeby moc odpalic play po
                                               // przeprocesowaniu wszystkich danych
-                if (isEqCurveShown())
-                {
-                    analyseEqSpectrum(strEqCurveData::kRendered);
-                    refreshEqCurve();
-                }
                 functPlay();
             }
         }
@@ -366,11 +366,15 @@ void cSampleEditor::update()
 
     if (playingInProgress)
     {
-        refreshPlayingProgress();
+        if (!eqStreamPlaying)
+        {
+            refreshPlayingProgress(); // the streaming EQ Preview shows no popup
+        }
         if (instrumentPlayer[0].getInterfacePlayingEndFlag())
         {
             instrumentPlayer[0].clearInterfacePlayingEndFlag();
             playingInProgress = 0;
+            eqStreamPlaying = false;
             mtPadBoard.clearVoice(0);
             hideProgressPopup();
             restoreFunctions();
@@ -419,6 +423,10 @@ void cSampleEditor::update()
 
 void cSampleEditor::stop()
 {
+    if (isEqLayout())
+    {
+        settleEqRender();
+    }
     moduleRefresh = 0;
     if (!avoidStop)
     {
@@ -1439,8 +1447,15 @@ void cSampleEditor::modParameter(int16_t value, uint8_t idx)
 
     currentEffect->setParameter(effectDisplayParamsToAdjust[currentEffectIdx].parameter[idx], idx);
 
-    setPreviewFunction();
-    currentEffect->clearProcessedData();
+    if (isEqLayout())
+    {
+        onEqParameterChanged();
+    }
+    else
+    {
+        setPreviewFunction();
+        currentEffect->clearProcessedData();
+    }
     refreshParameter(idx);
 
     if (isEqCurveShown())
@@ -1468,8 +1483,15 @@ void cSampleEditor::setDefaultParameter(uint8_t idx)
     }
     currentEffect->setParameter(effectDisplayParamsToAdjust[currentEffectIdx].parameter[idx], idx);
 
-    setPreviewFunction();
-    currentEffect->clearProcessedData();
+    if (isEqLayout())
+    {
+        onEqParameterChanged();
+    }
+    else
+    {
+        setPreviewFunction();
+        currentEffect->clearProcessedData();
+    }
     refreshParameter(idx);
 
     if (isEqCurveShown())
@@ -2025,6 +2047,12 @@ static void functPreview()
         return;
     }
 
+    if (SE->isEqLayout() && SE->currentEffect->isDataLoaded())
+    {
+        SE->startEqPreview();
+        return;
+    }
+
     SE->processingSteps = 1;
 
     uint8_t instr_idx = mtProject.values.lastUsedInstrument;
@@ -2062,6 +2090,12 @@ static void functPreview()
 
 static void functPlay()
 {
+    if (SE->isEqLayout())
+    {
+        SE->startEqPreview();
+        return;
+    }
+
     mtPadBoard.cutAllInstrument();
 
     std::vector<int16_t*> addresses;
@@ -2095,20 +2129,152 @@ static void functStop()
 {
     mtPadBoard.stopInstrument(INTERFACE_BUTTON_PREVIEW);
     SE->playingInProgress = 0;
+    SE->eqStreamPlaying = false;
     SE->hideProgressPopup();
 
     SE->restoreFunctions();
     SE->setPlayFunction();
 }
 
+//*******************
+// EQ streaming Preview
+void cSampleEditor::startEqRender()
+{
+    sampleEditorEQ.resetRenderPosition();
+    currentEffect->processSelection();
+}
+
+void cSampleEditor::startEqPreview()
+{
+    if (!currentEffect->isDataProcessed())
+    {
+        if (!currentEffect->getProcessingSelectionState())
+        {
+            startEqRender();
+        }
+
+        // render the first block, so playback starts on rendered audio; the rest renders in
+        // update(), much faster than it plays
+        while (currentEffect->getProcessingSelectionState() &&
+               sampleEditorEQ.getRenderedSamples() == 0)
+        {
+            currentEffect->update();
+        }
+
+        if (!currentEffect->getProcessingSelectionState())
+        {
+            if (!currentEffect->isDataProcessed())
+            {
+                return; // the render could not run
+            }
+            onEqRenderFinished(); // short selection: rendered whole above
+        }
+    }
+
+    mtPadBoard.cutAllInstrument();
+
+    std::vector<int16_t*> addresses;
+    for (int channel = 0; channel < mtEffect::kChannels; channel++)
+    {
+        addresses.push_back(currentEffect->getSampleAddresToPreview((mtEffect::Channel)channel));
+    }
+
+    uint8_t vol = mtProject.instrument[mtProject.values.lastUsedInstrument].volume;
+    if (vol == 0)
+    {
+        vol = DEFAULT_INSTRUMENT_VOLUME;
+    }
+
+    mtPadBoard.startNoteWithoutInstrument(
+      60, addresses, currentEffect->getSampleLengthToPreview(), vol, INTERFACE_BUTTON_PREVIEW);
+    playingInProgress = 1;
+    playingProgress = 0;
+    eqStreamPlaying = true;
+
+    // Stop on the Preview button; everything else stays live
+    ip->clearButton(interfaceButton6);
+    ip->setButtonObj(interfaceButton6, buttonPress, functStop);
+    previewState = previewStateStop;
+    showStopLabel();
+}
+
+void cSampleEditor::onEqParameterChanged()
+{
+    currentEffect->clearProcessedData();
+
+    if (currentEffect->getProcessingSelectionState())
+    {
+        eqRenderAgain = true; // the running render uses the old settings
+    }
+    else if (eqStreamPlaying)
+    {
+        startEqRender(); // re-render under the playhead, playback goes on
+    }
+
+    if (!eqStreamPlaying)
+    {
+        setPreviewFunction();
+    }
+}
+
+void cSampleEditor::onEqRenderFinished()
+{
+    if (eqRenderAgain)
+    {
+        eqRenderAgain = false;
+        currentEffect->clearProcessedData();
+        if (eqStreamPlaying)
+        {
+            startEqRender();
+        }
+        return;
+    }
+
+    if (isEqCurveShown() && currentEffect->isDataProcessed())
+    {
+        analyseEqSpectrum(strEqCurveData::kRendered);
+        refreshEqCurve();
+    }
+}
+
+void cSampleEditor::settleEqRender()
+{
+    while (currentEffect->getProcessingSelectionState())
+    {
+        currentEffect->update();
+    }
+    if (eqRenderAgain)
+    {
+        eqRenderAgain = false;
+        currentEffect->clearProcessedData();
+    }
+
+    if (eqStreamPlaying)
+    {
+        mtPadBoard.stopInstrument(INTERFACE_BUTTON_PREVIEW);
+        playingInProgress = 0;
+        eqStreamPlaying = false;
+        previewState = previewStatePreview;
+    }
+}
+
 static void functBack()
 {
+    if (SE->isEqLayout())
+    {
+        SE->settleEqRender();
+    }
     SE->screenType = cSampleEditor::mainScreen;
     SE->switchScreen(SE->screenType);
 }
 
 static void functSave()
 {
+    if (SE->isEqLayout())
+    {
+        SE->settleEqRender(); // Apply then uses the finished render, or renders as stock
+    }
+
     if (!SE->canApplyCurrentEffect())
     {
         return;
