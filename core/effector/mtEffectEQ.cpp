@@ -91,14 +91,16 @@ float mtEffectEQ::computeSample(EqContext* p, float in)
 
     c = p->c;
     d = p->d;
-    a = (1.0 - c) / (1.0 + c);
+    // single-precision literals: the Tracker+ FPU has no double precision, so 1.0 / 0.5 (double)
+    // ran this per-sample maths in software emulation, rendering at about real-time speed
+    a = (1.0f - c) / (1.0f + c);
     g = p->gain;
 
-    w = in + d * (1.0 + a) * z1 - a * z2;
-    y = w * a - d * (1.0 + a) * z1 + z2;
+    w = in + d * (1.0f + a) * z1 - a * z2;
+    y = w * a - d * (1.0f + a) * z1 + z2;
     z2 = z1;
     z1 = w;
-    out = (0.5 * (y + in + g * (in - y)));
+    out = (0.5f * (y + in + g * (in - y)));
 
     p->z1 = z1;
     p->z2 = z2;
@@ -135,7 +137,7 @@ int32_t mtEffectEQ::processBlock()
                 out = computeSample(&channelParams[channel].ctxHigh, out);
             }
 
-            out = out > 1.0 ? 1.0 : (out < -1.0 ? -1.0 : out);
+            out = out > 1.0f ? 1.0f : (out < -1.0f ? -1.0f : out);
 
             *channelParams[channel].dstAddr = (int16_t)(out * INT16_MAX);
             channelParams[channel].dstAddr++;
@@ -178,13 +180,14 @@ uint32_t mtEffectEQ::getExpectedProcessLength()
 // computeSample(), A(z) = (a - b z^-1 + z^-2) / (1 - b z^-1 + a z^-2), b = d (1 + a)
 static float bandMagnitude(float freq, float centre, float bandwidth, float level)
 {
-    const float g = level >= 0 ? (1 + level * 3 / 12) : (1 + level * 0.8 / 12);
-    const float d = cosf(2 * M_PI * centre / AUDIO_SAMPLE_RATE_EXACT);
-    const float c = tanf(M_PI * bandwidth / AUDIO_SAMPLE_RATE_EXACT);
+    constexpr float kPi = 3.14159265359f;
+    const float g = level >= 0 ? (1 + level * 3 / 12) : (1 + level * 0.8f / 12);
+    const float d = cosf(2 * kPi * centre / AUDIO_SAMPLE_RATE_EXACT);
+    const float c = tanf(kPi * bandwidth / AUDIO_SAMPLE_RATE_EXACT);
     const float a = (1.0f - c) / (1.0f + c);
     const float b = d * (1.0f + a);
 
-    const float w = 2 * M_PI * freq / AUDIO_SAMPLE_RATE_EXACT;
+    const float w = 2 * kPi * freq / AUDIO_SAMPLE_RATE_EXACT;
     const float c1 = cosf(w), s1 = sinf(w);
     const float c2 = cosf(2 * w), s2 = sinf(2 * w);
 

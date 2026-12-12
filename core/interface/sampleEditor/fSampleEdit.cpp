@@ -2191,11 +2191,8 @@ void cSampleEditor::startEqPreview()
     playingProgress = 0;
     eqStreamPlaying = true;
 
-    // Stop on the Preview button; everything else stays live
-    ip->clearButton(interfaceButton6);
-    ip->setButtonObj(interfaceButton6, buttonPress, functStop);
-    previewState = previewStateStop;
-    showStopLabel();
+    // Preview again retriggers from the start; everything else stays live
+    setPreviewFunction();
 }
 
 void cSampleEditor::onEqParameterChanged()

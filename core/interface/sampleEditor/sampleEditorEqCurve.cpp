@@ -32,6 +32,7 @@ constexpr int16_t kLabelsHeight = 18;
 constexpr uint16_t kFftSize = 4096;
 constexpr uint8_t kFftBits = 12;
 constexpr uint8_t kMaxFrames = 16;
+constexpr float kTwoPi = 6.28318530718f; // float: the FPU has no double precision
 
 // The analysis buffers borrow the shared scratch memory for the length of one analysis, as the
 // SD preview, the file browsers, plugin effects and export do: none of them runs on the EQ
@@ -77,12 +78,12 @@ void prepareFftBuffers()
 
     for (uint16_t i = 0; i < kFftSize; i++)
     {
-        fftWindow[i] = 0.5f - 0.5f * cosf(2 * M_PI * i / (kFftSize - 1));
+        fftWindow[i] = 0.5f - 0.5f * cosf(kTwoPi * i / (kFftSize - 1));
     }
     for (uint16_t i = 0; i < kFftSize / 2; i++)
     {
-        fftCos[i] = cosf(2 * M_PI * i / kFftSize);
-        fftSin[i] = -sinf(2 * M_PI * i / kFftSize);
+        fftCos[i] = cosf(kTwoPi * i / kFftSize);
+        fftSin[i] = -sinf(kTwoPi * i / kFftSize);
     }
 }
 
