@@ -19,8 +19,6 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # tools/version.js reads the history
 
       - name: Cache GNU Arm Embedded Toolchain 10.3-2021.10
         id: cache-toolchain
@@ -38,8 +36,13 @@ jobs:
 
       - name: Build the Tracker+ firmware
         run: |
-          ID="$(node platforms/desktop/tools/version.js firmware)"
+          # Named after its content: built once with a fixed name to get the checksum, then with
+          # the checksum as its name (only one small file is compiled again)
+          make plus BUILD_TAG=0000000 PLUS_POSTFIX=CE_0000000
+          ID="$(sha256sum build/TrackerPlus_CE_0000000.ptf | cut -c1-7)"
+          rm build/TrackerPlus_CE_0000000.ptf
           make plus BUILD_TAG="$ID" PLUS_POSTFIX="CE_$ID"
+          echo "Firmware name: $ID"
 
       - uses: actions/upload-artifact@v4
         with:

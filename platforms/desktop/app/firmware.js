@@ -9,8 +9,13 @@ const FOLDER = path.join(__dirname, 'engine/firmware');
 
 function versions() {
   const info = JSON.parse(fs.readFileSync(path.join(__dirname, 'engine/version.json'), 'utf8'));
-  const file = `TrackerPlus_CE_${info.firmware}.ptf`;
-  return { ...info, file: fs.existsSync(path.join(FOLDER, file)) ? file : null };
+  let file;
+  try {
+    file = fs.readdirSync(FOLDER).find((name) => /^TrackerPlus_CE_\w+\.ptf$/.test(name));
+  } catch { /* built without firmware */ }
+  if (!file) return { ...info, firmware: 'none', file: null };
+  const firmware = file.slice('TrackerPlus_CE_'.length, -'.ptf'.length);
+  return { ...info, firmware, same: [firmware, ...info.same, ...(info.earlier[firmware] || [])], file };
 }
 
 // The disks that look like a Tracker's SD card

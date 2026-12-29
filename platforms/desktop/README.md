@@ -16,8 +16,8 @@ How it works:
   Mac's disk, so a project can hold far more. The Sample Editor has 256 MB of its own.
 - The app carries the Tracker+ firmware it belongs with (`app/engine/firmware/`, put there by the
   workflow). Tracker > Versions compares it with the Tracker+ and copies it to the SD card.
-  `tools/version.js` names the firmware after the last commit that changed its code, so a change to
-  the app alone needs no new firmware.
+  The firmware is named after its content, not a commit, so a change to the app alone needs no new
+  firmware, also when it touches `core/` inside `PLATFORM_DESKTOP`.
 
 Left out: the synth engines and `.ptfx` effects (ready-made ARM code), MIDI, games, pictures, radio.
 

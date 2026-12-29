@@ -1,9 +1,8 @@
-// Which app and which Tracker+ firmware belong together. Prints:
-//   app       the commit this app is built from
-//   firmware  the last commit that changed anything the firmware is made of
-//   same      all commits whose firmware is the same as that one
-// "node tools/version.js firmware" prints only the firmware's commit.
-// Needs the whole git history: in a shallow clone every app seems to need new firmware.
+// Prints which commit the app is built from, and which commits surely have the same firmware code:
+// all those since anything the firmware is made of was touched.
+// The firmware inside the app is named after its content instead (see desktop-app.yml), because
+// many changes in core/ are for the app only and leave the firmware as it was.
+// Needs the whole git history.
 const { execFileSync } = require('child_process');
 const path = require('path');
 
@@ -13,7 +12,11 @@ const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 
   .filter(Boolean).map((commit) => commit.slice(0, 7));
 
 const [app] = git('rev-parse', 'HEAD');
-const [firmware] = git('log', '-1', '--first-parent', '--format=%H', '--', ...PARTS);
-const same = [...git('rev-list', '--first-parent', `${firmware}..HEAD`), firmware];
+const [touched] = git('log', '-1', '--first-parent', '--format=%H', '--', ...PARTS);
+const same = [...git('rev-list', '--first-parent', `${touched}..HEAD`), touched];
 
-console.log(process.argv[2] === 'firmware' ? firmware : JSON.stringify({ app, firmware, same }));
+
+// Firmware installed before it was named after its content: same content, named after commits
+const EARLIER = { '6670c8e': ['1b9edb2', 'f0ad1d2', '8bb324e', 'bf35c3f', '78f93be', '23f96d5'] };
+
+console.log(JSON.stringify({ app, same, earlier: EARLIER }));
