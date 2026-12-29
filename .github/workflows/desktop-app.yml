@@ -16,7 +16,11 @@ permissions:
 jobs:
   mac-app:
     # Makes the app for both processors. GitHub rarely has a free Apple Silicon runner.
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
       run:
