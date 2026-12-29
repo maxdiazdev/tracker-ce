@@ -1,0 +1,49 @@
+# Progress
+
+Plan: 1. start up and draw, 2. sound, 3. projects, 4. new features chosen by Max.
+Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
+
+## Done
+
+- The real Tracker code runs in the app and draws all its screens in the window.
+- The Tracker+ in Desktop Mode shows the same picture and lights; its pads, buttons and knob work
+  the app. It reconnects by itself, and a damaged message repairs itself.
+- Sound: samples (long ones stream from disk), pattern playback, sample editor effects, master
+  volume, equalizer. It plays through the Tracker+ when that is there, otherwise the Mac.
+- Projects: a Mac folder stands in for the SD card. Save, open, autosave, save on closing, WAV export.
+- Firmware: leaving Desktop Mode loads the Tracker+'s own font again; the waiting text names the app.
+
+## How it was checked
+
+| What | How |
+| --- | --- |
+| Firmware for all 3 devices | compiled by GitHub Actions |
+| Original and Mini unchanged | firmware files byte for byte the same as before (same compiler) |
+| Picture, input, lights, reconnecting, leaving | simulated: a second copy of the Tracker code plays the Tracker+ |
+| Pitch, volume, pattern timing, projects | simulated: `tests/` |
+| Sound maths | against real ARM instructions in an emulator |
+| Project, pattern, instrument and settings files | every field at the same place as in the firmware |
+| The packaged app | started and used by a test on a GitHub Mac |
+| Real USB connection, sound delay, real projects | not yet: needs Max's Tracker+ |
+
+## Does not work yet
+
+- Bass Boost and Space on the Master screen do nothing.
+- Recording in the Sample Recorder is silent: no input reaches the app.
+- Pictures in the image viewer, games, radio.
+- Left out on purpose: synth engines, `.ptfx` effects, MIDI. A project keeps its synth settings and
+  patches.
+- Desktop Mode can also be chosen inside the app, where it only shows the waiting screen.
+
+## Decisions
+
+- The Tracker code is compiled to WebAssembly in an Electron app: 32-bit like the Tracker+, so files
+  stay compatible, and the USB connection works as in the Chrome test page.
+- The app is not signed with a paid Apple account: macOS asks once before opening it.
+- No protocol change: `kProtocolVersion` stays 1.
+- Dividing by zero gives zero, as on the Tracker+ (`tools/arm_division.js`); the code relies on it.
+
+## Open points
+
+- The app uses the Tracker+'s display memory. If the app and firmware come from different versions,
+  icons could look wrong on the Tracker+ after leaving Desktop Mode, until it is restarted.
