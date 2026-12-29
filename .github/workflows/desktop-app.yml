@@ -45,7 +45,8 @@ jobs:
       - name: Package the app (Apple and Intel processors)
         run: |
           cd app
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-audit --no-fund
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund
+          npm audit --audit-level=high || echo '::warning::npm audit found something'
           npx electron-packager . "Tracker Desktop" --platform=darwin --arch=universal --out=../dist \
             --overwrite --app-bundle-id=local.tracker.desktop --app-category-type=public.app-category.music
           cd ../dist/*universal

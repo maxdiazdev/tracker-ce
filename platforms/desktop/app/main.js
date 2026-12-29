@@ -7,6 +7,10 @@ const path = require('path');
 const isTracker = (port) => Number(port.vendorId) === 0x16d0 && Number(port.productId) === 0x1119;
 
 app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
+// The app needs no internet: no address can be looked up, and only its own files load
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
@@ -51,7 +55,7 @@ function createWindow() {
     backgroundColor: '#161616', title: 'Tracker Desktop',
     webPreferences: {
       nodeIntegration: true, nodeIntegrationInWorker: true, contextIsolation: false,
-      backgroundThrottling: false,
+      backgroundThrottling: false, spellcheck: false,
     },
   });
   window.loadFile('index.html');
@@ -93,9 +97,12 @@ function createMenu() {
 
 function allowTracker() {
   const s = session.defaultSession;
+  s.setSpellCheckerEnabled(false); // it would download a dictionary
+  s.webRequest.onBeforeRequest(({ url }, done) => done({ cancel: !/^(file|devtools|blob):/.test(url) }));
   const allowed = ['serial', 'media', 'speaker-selection', 'fullscreen', 'clipboard-sanitized-write'];
   s.setPermissionCheckHandler((_contents, permission) => allowed.includes(permission));
-  s.setPermissionRequestHandler((_contents, permission, done) => done(allowed.includes(permission)));
+  s.setPermissionRequestHandler((_contents, permission, done) =>
+    done(permission !== 'media' && allowed.includes(permission))); // never the microphone
   s.setDevicePermissionHandler(({ deviceType, device }) => deviceType === 'serial' && isTracker(device));
   s.on('select-serial-port', (event, ports, _contents, done) => {
     event.preventDefault();
