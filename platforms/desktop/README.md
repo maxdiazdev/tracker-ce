@@ -12,6 +12,8 @@ How it works:
   commands for two screens: the window and the Tracker+. Only changed bytes are sent.
 - The messages to the Tracker+ are described in `core/interface/desktopMode/desktopLink.h`.
 - A folder on the Mac stands in for the SD card.
+- Samples have 1 GB of memory while they load (Tracker+: 60 MB). After that, long ones play from the
+  Mac's disk, so a project can hold far more. The Sample Editor has 256 MB of its own.
 
 Left out: the synth engines and `.ptfx` effects (ready-made ARM code), MIDI, games, pictures, radio.
 
@@ -26,6 +28,7 @@ Tests, no hardware needed (`OUT=<folder>` saves the screens as pictures):
     node tests/link_test.js      # window and Tracker+ show the same, input, lights, reconnecting
     node tests/project_test.js   # save, open and save again
     node tests/sound_test.js     # pitch, volume, pattern timing
+    node tests/memory_test.js    # samples far bigger than the Tracker+'s memory
     node tests/random_test.js 1  # random pads, buttons and knob turns
     tests/dspinst_test.sh        # sound maths against real ARM instructions (Linux, qemu-user)
     NODE_PATH=app/node_modules node tests/app_test.js

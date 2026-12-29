@@ -159,7 +159,11 @@ void cSampleImporter::showDefaultScreen()
     display.setControlText(label[6], "SD Card Vol");
     display.setControlText2(label[6], "");
 
+#ifdef PLATFORM_DESKTOP
+    display.setControlText(label[7], "");
+#else
     display.setControlText(label[7], "Memory");
+#endif
 
     display.setControlText2(label[0], "");
     display.setControlText2(label[1], "");
@@ -277,6 +281,9 @@ void cSampleImporter::showPreviewVolume()
 
 void cSampleImporter::showMemoryUsage()
 {
+#ifdef PLATFORM_DESKTOP
+    return; // the Tracker+'s memory does not matter in the Mac app
+#endif
     if (!fullMemoryFlag)
     {
         display.setControlColors(memoryBarControl, display.getTheme().sampleLoadMemBarNormalColors);

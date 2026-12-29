@@ -35,7 +35,7 @@ FLAGS := -include desktop_prefix.h $(OPT) -funsigned-char -fshort-enums -fno-str
 CXXFLAGS := -std=gnu++20 -include cstdint -fno-rtti -fno-exceptions
 
 LINK := $(OPT) -sMODULARIZE -sEXPORT_NAME=createTracker -sENVIRONMENT=node,worker -sNODERAWFS \
-  -sINITIAL_MEMORY=268435456 -sSTACK_SIZE=1048576 -sEXIT_RUNTIME=0 -sINVOKE_RUN=0 --no-entry \
+  -sINITIAL_MEMORY=1610612736 -sSTACK_SIZE=1048576 -sEXIT_RUNTIME=0 -sINVOKE_RUN=0 --no-entry \
   -sEXPORTED_RUNTIME_METHODS=stringToNewUTF8,HEAPU8,HEAP16,HEAP32,HEAPU32 \
   -sEXPORTED_FUNCTIONS=_malloc,_free $(LINK_EXTRA)
 

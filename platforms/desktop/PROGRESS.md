@@ -10,6 +10,9 @@ Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
   the app. It reconnects by itself, and a damaged message repairs itself.
 - Sound: samples (long ones stream from disk), pattern playback, sample editor effects, master
   volume, equalizer. It plays through the Tracker+ when that is there, otherwise the Mac.
+- Samples are no longer limited by the Tracker+'s memory, and the Sample Loader does not show it. One
+  load, of one or more files, can be 101 minutes of stereo; the project can hold more. The Sample
+  Editor takes 12 min 40 s (Tracker+: 44 s).
 - Projects: a Mac folder stands in for the SD card. Save, open, autosave, save on closing, WAV export.
 - Firmware: leaving Desktop Mode loads the Tracker+'s own font again; the waiting text names the app.
 
@@ -21,6 +24,7 @@ Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
 | Original and Mini unchanged | firmware files byte for byte the same as before (same compiler) |
 | Picture, input, lights, reconnecting, leaving | simulated: a second copy of the Tracker code plays the Tracker+ |
 | Pitch, volume, pattern timing, projects | simulated: `tests/` |
+| Loading, playing and editing big samples | simulated: `tests/memory_test.js` |
 | Sound maths | against real ARM instructions in an emulator |
 | Project, pattern, instrument and settings files | every field at the same place as in the firmware |
 | The packaged app | started and used by a test on a GitHub Mac |
@@ -45,5 +49,9 @@ Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
 
 ## Open points
 
+- A project made in the app can be too big for the Tracker+ itself: samples over 44 s play there but
+  cannot be edited, and long wavetable or granular samples may not load.
+- Start and end points and slices are saved in 65535 steps per sample, also in the app. In a 10-minute
+  sample one step is 9 ms.
 - The app uses the Tracker+'s display memory. If the app and firmware come from different versions,
   icons could look wrong on the Tracker+ after leaving Desktop Mode, until it is restarted.

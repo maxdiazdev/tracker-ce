@@ -205,7 +205,11 @@ void cFileManager::importModFile_Init()
     modFileData.patternsMax = 1;
 
     modFile_sample_ptr = externalRamSampleMemory;
+    #ifdef PLATFORM_DESKTOP
+    memset(externalRamSampleMemory, 0, 64 * 1024 * 1024); // more than any .mod file holds
+#else
     memset(externalRamSampleMemory, 0, SAMPLE_MEMORY_SIZE);
+#endif
 
     // wew
     char byteBuffer[4];

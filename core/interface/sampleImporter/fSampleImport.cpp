@@ -845,7 +845,11 @@ void cSampleImporter::calcImportFreeMem()
 
     if (mtProject.instrument[selectedSlot].isActive)
     {
+#ifdef PLATFORM_DESKTOP
+        importMemoryFree = newFileManager.getSampleMemorySize(selectedSlot, selectedSlot);
+#else
         importMemoryFree = 2 * mtProject.instrument[selectedSlot].sample.length;
+#endif
     }
 
     importMemoryFree += mtProject.max_memory - mtProject.used_memory;
@@ -856,7 +860,12 @@ bool cSampleImporter::calcImportIsEnoughMemoryNormal()
     float sampleStartPoint = ((float)importSampleSamplesCount / MAX_16BIT) * importStartPoint;
     float sampleEndPoint = ((float)importSampleSamplesCount / MAX_16BIT) * importEndPoint;
 
-    return ((sampleEndPoint - sampleStartPoint) * 2) <
+#ifdef PLATFORM_DESKTOP
+    constexpr int kBytesPerFrame = 4; // stereo
+#else
+    constexpr int kBytesPerFrame = 2;
+#endif
+    return ((sampleEndPoint - sampleStartPoint) * kBytesPerFrame) <
            (importMemoryFree - 10000); // 10000B mniej dla bezpieczenstwa
 }
 
@@ -865,7 +874,12 @@ bool cSampleImporter::calcImportIsEnoughMemoryLoFi()
     float sampleStartPoint = ((float)importSampleSamplesCount / MAX_16BIT) * importStartPoint;
     float sampleEndPoint = ((float)importSampleSamplesCount / MAX_16BIT) * importEndPoint;
 
-    return (sampleEndPoint - sampleStartPoint) <
+#ifdef PLATFORM_DESKTOP
+    constexpr int kBytesPerFrame = 2; // stereo at half the sample rate
+#else
+    constexpr int kBytesPerFrame = 1;
+#endif
+    return ((sampleEndPoint - sampleStartPoint) * kBytesPerFrame) <
            (importMemoryFree - 10000); // 10000B mniej dla bezpieczenstwa
 }
 //==============================================================================================================
@@ -1431,8 +1445,33 @@ void cSampleImporter::BrowseOrAdd()
     }
 }
 
+#ifdef PLATFORM_DESKTOP
+// All files chosen together are in memory at once while they load
+bool cSampleImporter::selectedFilesFitMemory()
+{
+    uint8_t first = getSelectionStart(listFiles);
+    uint8_t last = getSelectionEnd(listFiles);
+    int lastSlot = std::min(selectedSlot + last - first, kSampleInstrumentsCount - 1);
+
+    uint64_t needed =
+      mtProject.used_memory - newFileManager.getSampleMemorySize(selectedSlot, lastSlot);
+    for (int i = first; i <= last; i++)
+    {
+        needed += currentFolderMemoryFileUsage[i];
+    }
+    return needed <= mtProject.max_memory;
+}
+#endif
+
 void cSampleImporter::importSamples()
 {
+#ifdef PLATFORM_DESKTOP
+    if (!selectedFilesFitMemory())
+    {
+        mtPopups.show(0, "Too much audio to load at once.");
+        return;
+    }
+#endif
     if (!fullMemoryFlag)
     {
         uint8_t selStart = getSelectionStart(listFiles);
@@ -1470,6 +1509,9 @@ void cSampleImporter::listInstrumentSlots()
 
 void cSampleImporter::handleMemoryBar()
 {
+#ifdef PLATFORM_DESKTOP
+    return;
+#endif
 
     if (checkIfValidSelection(selectedFile))
     {
@@ -1890,6 +1932,12 @@ uint8_t cSampleImporter::getActiveInstrInSelection()
 
 uint8_t cSampleImporter::willCopyInstrFit(uint8_t length)
 {
+#ifdef PLATFORM_DESKTOP
+    // only what is in memory is copied there, the rest plays from disk
+    return mtProject.used_memory +
+             newFileManager.getSampleMemorySize(instrCopyStart, instrCopyStart + length - 1) <
+           mtProject.max_memory;
+#endif
     int32_t memoryUsedBySelection = 0;
     int32_t pasteLocationMemUsage = 0;
     int32_t memoryUsageEstimate = 0;

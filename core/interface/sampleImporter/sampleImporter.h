@@ -294,6 +294,9 @@ class cSampleImporter : public ModuleBase
     bool checkIfValidSelection(uint8_t positionToCheck);
 
     void handleMemoryBar();
+#ifdef PLATFORM_DESKTOP
+    bool selectedFilesFitMemory();
+#endif
     void calculateFileMemUsage();
     void calculateMemUsage();
     char memoryUsageValue[8];

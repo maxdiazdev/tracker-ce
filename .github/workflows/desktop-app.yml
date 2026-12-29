@@ -54,6 +54,7 @@ jobs:
           node tests/link_test.js
           node tests/project_test.js
           node tests/sound_test.js
+          node tests/memory_test.js
           node tests/random_test.js "$GITHUB_RUN_NUMBER"
 
       - name: Test the packaged app

@@ -63,6 +63,11 @@ const float MIN_WAVE_FLOAT = -1.0;
 const uint32_t EXTERAL_MEMORY_ADDRESS = 0x70000000;
 const uint32_t TOTAL_EXTERNAL_MEMORY = (16 * 1024 * 1024); // 16 MB
 const uint32_t SAMPLE_MEMORY_SIZE = (45 * 256 * 1024);     // 11,25 MB = 133.7469 sec = 2.229 min
+#elif defined(PLATFORM_DESKTOP)
+const uint32_t EXTERAL_MEMORY_ADDRESS = 0x80000000;
+const uint32_t TOTAL_EXTERNAL_MEMORY = (64 * 1024 * 1024);
+// Mac app: room for samples while they load. Long ones then play from disk.
+const uint32_t SAMPLE_MEMORY_SIZE = (1024 * 1024 * 1024); // 1 GB = 101 min stereo
 #else
 // Tmini / Tplus
 const uint32_t EXTERAL_MEMORY_ADDRESS = 0x80000000;
@@ -74,7 +79,11 @@ const uint32_t DELAY_MEMORY_SIZE = (3 * 512 * 1024);               // 1,5 MB
 const uint32_t REVERB_MEMORY_SIZE = 32768;                         // 32 KB
 const uint32_t SHARED_SCRATCH_MEMORY_SIZE = 768 * 1024; // 768 KB shared external scratch (.scratch_memory)
 
+#ifdef PLATFORM_DESKTOP
+const uint32_t EDIT_BUFF_SIZE = (64 * 1024 * 1024); // samples up to 12 min 40 s can be edited
+#else
 const uint32_t EDIT_BUFF_SIZE = (15 * 256 * 1024); // 3,75 MB
+#endif
 
 #ifdef PLATFORM_IMX
 constexpr int SAMPLE_CHANNELS = 2;
@@ -82,7 +91,15 @@ constexpr int SAMPLE_CHANNELS = 2;
 constexpr int SAMPLE_CHANNELS = 1;
 #endif
 
+#ifdef PLATFORM_DESKTOP
+// the Sample Editor has memory of its own, after the samples
+const uint32_t EDIT_BUFF_OFFSET = SAMPLE_MEMORY_SIZE;
+const uint32_t SAMPLE_AND_EDIT_MEMORY_SIZE =
+  EDIT_BUFF_OFFSET + (2 * SAMPLE_CHANNELS * EDIT_BUFF_SIZE);
+#else
 const uint32_t EDIT_BUFF_OFFSET = SAMPLE_MEMORY_SIZE - (2 * SAMPLE_CHANNELS * EDIT_BUFF_SIZE);
+const uint32_t SAMPLE_AND_EDIT_MEMORY_SIZE = SAMPLE_MEMORY_SIZE;
+#endif
 
 static constexpr int kSampleTracks = 8;
 static constexpr int kMidiTrackFirstIdx = kSampleTracks;
