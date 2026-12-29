@@ -17,6 +17,7 @@ const same = [...git('rev-list', '--first-parent', `${touched}..HEAD`), touched]
 
 
 // Firmware installed before it was named after its content: same content, named after commits
-const EARLIER = { '6670c8e': ['1b9edb2', 'f0ad1d2', '8bb324e', 'bf35c3f', '78f93be', '23f96d5'] };
+// (the content name is the one from GitHub's compiler, which differs from other builds)
+const EARLIER = { '5026da3': ['1b9edb2', 'f0ad1d2', '8bb324e', 'bf35c3f', '78f93be', '23f96d5'] };
 
 console.log(JSON.stringify({ app, same, earlier: EARLIER }));
