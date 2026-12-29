@@ -164,6 +164,11 @@ void usbStorageEnter()
     startFileTransferMode();
 }
 
+void desktopModeEnter()
+{
+    mtInterface.handleDesktopMode(1);
+}
+
 void usbAudioChange()
 {
     Usb* usb = mtInterface.getPlatform()->getUsb();

@@ -68,6 +68,62 @@ volatile static uint32_t s_recvSize = 0;
 volatile static uint32_t s_sendSize = 0;
 volatile static usb_device_composite_struct_t* g_deviceComposite;
 
+/* Message link of Desktop Mode: while it is on, the port carries its bytes, not the debug console.
+ * The ring buffers belong to the caller and are only touched from the main loop. */
+#define LINK_SEND_CHUNK (256U) /* below the packet size: no zero-length packet needed */
+
+typedef struct _vcom_ring
+{
+    uint8_t* data;
+    uint32_t size;
+    uint32_t head; /* next byte to write */
+    uint32_t tail; /* next byte to read */
+} vcom_ring_t;
+
+static vcom_ring_t s_linkRx;
+static vcom_ring_t s_linkTx;
+volatile static uint8_t s_linkEnabled = 0;
+volatile static uint8_t s_linkSending = 0;
+
+static uint32_t linkUsed(const vcom_ring_t* ring)
+{
+    return (ring->head + ring->size - ring->tail) % ring->size;
+}
+
+static uint32_t linkFree(const vcom_ring_t* ring)
+{
+    return ring->size - 1U - linkUsed(ring);
+}
+
+static void linkPut(vcom_ring_t* ring, const uint8_t* data, uint32_t length)
+{
+    for (uint32_t i = 0; i < length; i++)
+    {
+        ring->data[ring->head] = data[i];
+        ring->head = (ring->head + 1U) % ring->size;
+    }
+}
+
+static uint32_t linkGet(vcom_ring_t* ring, uint8_t* data, uint32_t maxLength)
+{
+    uint32_t length = linkUsed(ring);
+    if (length > maxLength)
+    {
+        length = maxLength;
+    }
+    for (uint32_t i = 0; i < length; i++)
+    {
+        data[i] = ring->data[ring->tail];
+        ring->tail = (ring->tail + 1U) % ring->size;
+    }
+    return length;
+}
+
+static uint8_t linkIsOpen(void)
+{
+    return (1 == g_deviceComposite->attach) && (1 == g_deviceComposite->cdcVcom.startTransactions);
+}
+
 /*******************************************************************************
  * Code
  ******************************************************************************/
@@ -96,6 +152,7 @@ usb_status_t USB_DeviceCdcVcomCallback(class_handle_t handle, uint32_t event, vo
     {
         case kUSB_DeviceCdcEventSendResponse:
         {
+            s_linkSending = 0;
             if ((epCbParam->length != 0) &&
                 (!(epCbParam->length % g_cdcVcomDicEndpoints[0].maxPacketSize)))
             {
@@ -296,6 +353,34 @@ usb_status_t USB_DeviceCdcVcomCallback(class_handle_t handle, uint32_t event, vo
     return error;
 }
 
+static void linkTask(void)
+{
+    /* Received packet: when the ring is full it stays pending and the computer has to wait */
+    if ((0 != s_recvSize) && (USB_CANCELLED_TRANSFER_LENGTH != s_recvSize) &&
+        (linkFree(&s_linkRx) >= s_recvSize))
+    {
+        linkPut(&s_linkRx, s_currRecvBuf, s_recvSize);
+        s_recvSize = 0;
+        USB_DeviceCdcAcmRecv(g_deviceComposite->cdcVcom.cdcAcmHandle,
+                             USB_CDC_VCOM_DIC_BULK_OUT_ENDPOINT,
+                             s_currRecvBuf,
+                             g_cdcVcomDicEndpoints[1].maxPacketSize);
+    }
+
+    if (!s_linkSending && linkIsOpen() && linkUsed(&s_linkTx) > 0)
+    {
+        uint32_t length = linkGet(&s_linkTx, s_currSendBuf, LINK_SEND_CHUNK);
+        s_linkSending = 1;
+        if (kStatus_USB_Success != USB_DeviceCdcAcmSend(g_deviceComposite->cdcVcom.cdcAcmHandle,
+                                                        USB_CDC_VCOM_DIC_BULK_IN_ENDPOINT,
+                                                        s_currSendBuf,
+                                                        length))
+        {
+            s_linkSending = 0;
+        }
+    }
+}
+
 /*!
  * @brief Application task function.
  *
@@ -306,6 +391,12 @@ usb_status_t USB_DeviceCdcVcomCallback(class_handle_t handle, uint32_t event, vo
 
 void USB_DeviceCdcVcomTask(void)
 {
+    if (s_linkEnabled)
+    {
+        linkTask();
+        return;
+    }
+
     usb_status_t error = kStatus_USB_Error;
     if ((1 == g_deviceComposite->cdcVcom.attach))
     {
@@ -366,6 +457,11 @@ usb_status_t USB_DeviceCdcVcomSetConfigure(class_handle_t handle, uint8_t config
     if (USB_COMPOSITE_CONFIGURE_INDEX == configure)
     {
         g_deviceComposite->cdcVcom.attach = 1;
+        if (s_linkEnabled)
+        {
+            s_recvSize = 0;
+            s_linkSending = 0;
+        }
         /* Schedule buffer for receive */
         USB_DeviceCdcAcmRecv(g_deviceComposite->cdcVcom.cdcAcmHandle,
                              USB_CDC_VCOM_DIC_BULK_OUT_ENDPOINT,
@@ -392,7 +488,11 @@ usb_status_t USB_DeviceCdcVcomInit(usb_device_composite_struct_t* deviceComposit
 
 status_t USB_DeviceVcomWrite(uint8_t controller, uint8_t* buffer, uint32_t length)
 {
-    if ((1 == g_deviceComposite->cdcVcom.attach) &&
+    if (s_linkEnabled)
+    {
+        /* no debug text between the messages: drop it and report it as sent */
+    }
+    else if ((1 == g_deviceComposite->cdcVcom.attach) &&
         (1 == g_deviceComposite->cdcVcom.startTransactions))
     {
         USB_DeviceCdcAcmSend(g_deviceComposite->cdcVcom.cdcAcmHandle,
@@ -458,4 +558,50 @@ uint8_t USB_DeviceVcomClear()
 {
     usb_cdc_acm_info_t* acmInfo = &s_usbCdcAcmInfo;
     return !(acmInfo->uartState & USB_DEVICE_CDC_UART_STATE_RX_CARRIER);
+}
+
+/* Closed port and nothing under way, so that a USB reset does not wait for the computer */
+static void linkClearPort(void)
+{
+    s_usbCdcAcmInfo.uartState = 0;
+    s_usbCdcAcmInfo.dtePresent = false;
+    g_deviceComposite->cdcVcom.startTransactions = 0;
+    s_recvSize = 0;
+    s_sendSize = 0;
+    s_linkSending = 0;
+}
+
+void USB_DeviceVcomLinkStart(uint8_t* rx, uint32_t rxSize, uint8_t* tx, uint32_t txSize)
+{
+    s_linkRx.data = rx;
+    s_linkRx.size = rxSize;
+    s_linkRx.head = 0;
+    s_linkRx.tail = 0;
+    s_linkTx.data = tx;
+    s_linkTx.size = txSize;
+    s_linkTx.head = 0;
+    s_linkTx.tail = 0;
+    linkClearPort();
+    s_linkEnabled = 1;
+}
+
+void USB_DeviceVcomLinkStop(void)
+{
+    s_linkEnabled = 0;
+    linkClearPort();
+}
+
+uint32_t USB_DeviceVcomLinkRead(uint8_t* data, uint32_t maxLength)
+{
+    return s_linkEnabled ? linkGet(&s_linkRx, data, maxLength) : 0;
+}
+
+uint8_t USB_DeviceVcomLinkWrite(const uint8_t* data, uint32_t length)
+{
+    if (!s_linkEnabled || !linkIsOpen() || linkFree(&s_linkTx) < length)
+    {
+        return 0;
+    }
+    linkPut(&s_linkTx, data, length);
+    return 1;
 }

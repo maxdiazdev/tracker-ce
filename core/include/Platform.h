@@ -434,6 +434,18 @@ class Usb
     virtual void setClassState(ClassType type, bool enable) = 0;
     virtual bool getClassState(ClassType type) = 0;
     virtual bool isAttached() = 0;
+
+    // Desktop Mode (Tracker+ only): messages over the USB serial port instead of the debug console.
+    // Call from the main loop. The buffers stay in use until stopSerialLink().
+    virtual void startSerialLink(uint8_t*, uint32_t, uint8_t*, uint32_t) {} // rx, size, tx, size
+    virtual void stopSerialLink() {}
+    virtual int readSerialLink(uint8_t*, int) { return 0; } // returns the number of bytes read
+    // Takes all the bytes or none, when the port is closed or the buffer is full
+    virtual bool writeSerialLink(const uint8_t*, int) { return false; }
+
+    // Measures the time from startUs until sound comes in over USB, if it is silent before
+    virtual void armAudioDelay(uint32_t) {} // startUs
+    virtual bool takeAudioDelay(uint32_t*) { return false; } // true once, with the time in us
 };
 
 #endif /* PLATFORM_H_ */

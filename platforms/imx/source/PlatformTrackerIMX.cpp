@@ -97,6 +97,12 @@ void updateInputBuffers(void* data)
     {
         static uint32_t usb_rx_buffer[kAudioBlockSamples]{};
         updateUsbInputBuffers(usb_rx_buffer, kAudioBlockSamples);
+#ifndef TRACKER_MINI
+        ((UsbImpl*)platform.getUsb())
+          ->processAudioDelay((int16_t*)usb_rx_buffer,
+                              2 * kAudioBlockSamples,
+                              platform.getTimer()->micros());
+#endif
         trackerInstance->updateInputAudioBuffers(data, usb_rx_buffer, kAudioBlockSamples);
     }
 }

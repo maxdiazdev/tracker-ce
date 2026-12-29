@@ -8,6 +8,7 @@
 #include "core/interfacePopups.h"
 #include "core/songTimer.h"
 #include "core/titleBar.h"
+#include "desktopMode/desktopMode.h"
 
 #include "imageViewer/imageViewer.h"
 #include "instrumentEditor/instrumentEditor.h"
@@ -134,6 +135,8 @@ void Interface::update()
         onScreenModule->update();
 
     mtPopups.update();
+
+    desktopMode.update();
 
     mtTest.testLoop();
 
@@ -323,6 +326,7 @@ void Interface::handleCardSlotAction(bool state)
             ip->unblockAllInputs();
             handleFileTransferMode(0);
         }
+        handleDesktopMode(0);
 
         activateNoSdScreen();
     }
@@ -332,6 +336,8 @@ void Interface::handlePowerButtonAction(uint8_t state) // 1 = przycisk wcisniety
 {
     if (state) // press
     {
+        handleDesktopMode(0);
+
         if (operatingMode != mtOperatingModeRun && fileSystem->isSdCardInserted())
         {
             return;
@@ -392,6 +398,26 @@ void Interface::handleFileTransferMode(uint8_t state)
     Usb* usb = mtInterface.getPlatform()->getUsb();
     usb->setClassState(Usb::ClassType::kStorage, state == 1 ? true : false);
     usb->reset();
+}
+
+// 1 = enter, 0 = leave (does nothing when the mode is off)
+void Interface::handleDesktopMode(uint8_t state)
+{
+    if (operatingMode != mtOperatingModeRun || desktopMode.isActive() == (state == 1))
+    {
+        return;
+    }
+
+    if (state)
+    {
+        toggleActiveModule(0);
+        desktopMode.start(platform);
+    }
+    else
+    {
+        desktopMode.stop();
+        activateInterface();
+    }
 }
 
 void Interface::refreshInterfaceControlsColors()

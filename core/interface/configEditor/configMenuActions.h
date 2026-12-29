@@ -41,6 +41,7 @@ void setFunctionKey8();
 
 void resetConfigShowPopup();
 void usbStorageEnter();
+void desktopModeEnter();
 void usbAudioChange();
 
 #endif /* INTERFACE_CONFIGEDITOR_CONFIGMENUACTIONS_H_ */

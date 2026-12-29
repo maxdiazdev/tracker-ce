@@ -44,6 +44,32 @@ class UsbImpl final : public Usb
      * This method returns true if device is connected to a host and false when not
      */
     virtual bool isAttached() override;
+
+    virtual void startSerialLink(uint8_t* rxBuffer,
+                                 uint32_t rxSize,
+                                 uint8_t* txBuffer,
+                                 uint32_t txSize) override;
+    virtual void stopSerialLink() override;
+    virtual int readSerialLink(uint8_t* data, int maxLength) override;
+    virtual bool writeSerialLink(const uint8_t* data, int length) override;
+
+    virtual void armAudioDelay(uint32_t startUs) override;
+    virtual bool takeAudioDelay(uint32_t* delayUs) override;
+    /**
+     * Called from the audio interrupt with every block of sound received over USB
+     */
+    void processAudioDelay(const int16_t* samples, int count, uint32_t nowUs);
+
+  private:
+    static constexpr int kSoundThreshold = 1000; // out of 32767
+    static constexpr uint32_t kSilentBlocks = 18; // about 50 ms
+    static constexpr uint32_t kMaxDelayUs = 500000;
+
+    volatile uint32_t silentBlocks = 0;
+    volatile uint32_t delayStartUs = 0;
+    volatile uint32_t measuredDelayUs = 0;
+    volatile bool delayArmed = false;
+    volatile bool delayReady = false;
 };
 
 #endif /* USBIMPL_H_ */

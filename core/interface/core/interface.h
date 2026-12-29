@@ -61,6 +61,7 @@ class Interface
     void handleCardSlotAction(bool state);
     void handlePowerButtonAction(uint8_t state);
     void handleFileTransferMode(uint8_t state);
+    void handleDesktopMode(uint8_t state);
 
     void refreshInterfaceControlsColors();
 

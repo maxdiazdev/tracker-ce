@@ -45,8 +45,10 @@ cMenuGroup menuProject(menuBase, "Project Settings", projectMenuGroupCount);
 cMenuGroup menuGeneral(menuBase, "General", generalMenuGroupCount);
 cMenuGroup menuMidi(menuBase, "MIDI", 11);
 
-#ifdef PLATFORM_IMX
+#ifdef TRACKER_MINI
 cMenuGroup menuUsb(menuBase, "USB", 2);
+#elif defined(PLATFORM_IMX)
+cMenuGroup menuUsb(menuBase, "USB", 3);
 #endif
 
 cMenuGroup menuMetro(menuBase, "Metronome", 5);
@@ -295,6 +297,16 @@ cMenuItem melUsbAudio(menuUsb,
 						  usbAudioDesc,
 						  menuTypeItemListTextWithAction,
                           &usbAudioSetup);
+
+#ifndef TRACKER_MINI
+const strItemTypeActionButton desktopModeSetup{ desktopModeEnter, nullptr };
+
+cMenuItem melDesktopMode(menuUsb,
+                          "Desktop Mode",
+                          nullptr,
+                          menuTypeItemActionButton,
+                          &desktopModeSetup);
+#endif
 #endif
 //==================================================================================================================================================================
 // File transfer

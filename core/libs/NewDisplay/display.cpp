@@ -363,7 +363,7 @@ void cDisplay::begin(DisplayDriver* displayDriver, Timer* timer)
 
 void cDisplay::update()
 {
-    if (!state)
+    if (!state || paused)
         return;
 
     if (updateDisplaySettings)
@@ -964,6 +964,11 @@ void cDisplay::forceAppedStage()
 
 void cDisplay::processDisplayUpdateImmediate()
 {
+    if (paused)
+    {
+        return; // update() draws nothing, the loop below would never end
+    }
+
     if (isControlsRefreshProcessIdle())
     {
         return;

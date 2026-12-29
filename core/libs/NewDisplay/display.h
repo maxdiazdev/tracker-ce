@@ -139,6 +139,9 @@ class cDisplay
 
     void disable() { state = 0; }
     void enable() { state = 1; }
+    // while paused, something else draws on the display (Desktop Mode)
+    void setPaused(bool value) { paused = value; }
+    bool isPaused() const { return paused; }
     void clear();
 
     void turnOn();
@@ -186,6 +189,7 @@ class cDisplay
     const Theme* theme;
 
     uint8_t state = 1;
+    bool paused = false;
 
     cDisplayControl* controlsTable[controlsCount] = { nullptr };
     cDisplayControl* actualUpdating;
