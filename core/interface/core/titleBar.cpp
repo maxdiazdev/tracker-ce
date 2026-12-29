@@ -261,7 +261,7 @@ void TitleBar::refresh()
 
     refreshTimer = 0;
 
-#if GUI_HANDLE_SYNTH
+#if GUI_HANDLE_SYNTH && !defined(PLATFORM_DESKTOP)
     Profiler::AudioProcessorUsage usage;
     Profiler::getInstance()->getAudioProcessingUsagePercent(usage, true);
 

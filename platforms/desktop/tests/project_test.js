@@ -14,6 +14,9 @@ function readTree(folder, base = folder, out = {}) {
       const data = fs.readFileSync(full);
       // two unused bytes after the 14-byte header hold whatever was in memory
       if (/(project\.mt|\.pti)$/.test(e.name)) data.fill(0, 14, 16);
+      if (e.name === 'project.mt') { // the same after the end of the project's name and folder
+        for (const [from, to] of [[2064, 2097], [2097, 2319]]) data.fill(0, data.indexOf(0, from), to);
+      }
       out[path.relative(base, full)] = data;
     }
   }
