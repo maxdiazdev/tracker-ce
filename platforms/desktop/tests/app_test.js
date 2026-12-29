@@ -1,6 +1,7 @@
 // Starts the real app and uses it as a person would. Needs Playwright, and ELECTRON set to the
 // Electron program when it is not in app/node_modules.
 const assert = require('assert');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -58,6 +59,14 @@ async function connectTracker(page, card, shot) {
   await run(300);
 }
 
+// The items of a menu as the Mac shows them, with those that macOS adds itself
+function menuItems(pid, menu) {
+  return execFileSync('osascript', ['-e', `tell application "System Events" to tell (first process whose unix id is ${pid})
+    set frontmost to true
+    get name of menu items of menu 1 of menu bar item "${menu}" of menu bar 1
+  end tell`], { encoding: 'utf8', timeout: 30000 }).trim().split(', ');
+}
+
 async function main() {
   const card = fs.mkdtempSync(path.join(os.tmpdir(), 'tracker-card-'));
   const app = await _electron.launch({
@@ -76,6 +85,11 @@ async function main() {
   await page.waitForTimeout(4500);
   await shot('app');
   assert(await page.locator('#message').isHidden(), await page.locator('#message p').textContent());
+
+  if (process.platform === 'darwin') {
+    const view = menuItems(app.process().pid, 'View');
+    assert.strictEqual(view.filter((name) => /full screen/i.test(name)).length, 1, `View menu: ${view}`);
+  }
 
   await page.keyboard.press('ArrowDown', { delay: 60 });
   await page.keyboard.down('KeyQ');

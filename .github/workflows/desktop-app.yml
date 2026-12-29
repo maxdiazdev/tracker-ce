@@ -42,8 +42,10 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund
           npm audit --audit-level=high || echo '::warning::npm audit found something'
           npx electron-packager . "Tracker Desktop" --platform=darwin --arch=universal --out=../dist \
-            --overwrite --app-bundle-id=local.tracker.desktop --app-category-type=public.app-category.music
+            --overwrite --icon=../icon/icon.icns --app-bundle-id=local.tracker.desktop --app-category-type=public.app-category.music
           cd ../dist/*universal
+          icon="$(plutil -extract CFBundleIconFile raw "Tracker Desktop.app/Contents/Info.plist")"
+          cmp ../../icon/icon.icns "Tracker Desktop.app/Contents/Resources/$icon"
           codesign --force --deep --sign - "Tracker Desktop.app"
           codesign --verify --deep --strict "Tracker Desktop.app"
 

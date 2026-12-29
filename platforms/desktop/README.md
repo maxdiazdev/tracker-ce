@@ -11,6 +11,7 @@ How it works:
 - `src/Ft812.cpp` is the display chip in software. It turns what the Tracker code draws into
   commands for two screens: the window and the Tracker+. Only changed bytes are sent.
 - The messages to the Tracker+ are described in `core/interface/desktopMode/desktopLink.h`.
+- `icon/` is the app icon: `icon.svg`, a simpler drawing for the smallest size, and the `.icns` made from them.
 - A folder on the Mac stands in for the SD card.
 
 Left out: the synth engines and `.ptfx` effects (ready-made ARM code), MIDI, games, pictures, radio.

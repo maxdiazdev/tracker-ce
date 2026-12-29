@@ -87,7 +87,7 @@ function createMenu() {
       label: 'View',
       submenu: [
         { label: 'Show or Hide Buttons and Pads', accelerator: 'Cmd+B', click: send('controls') },
-        { role: 'togglefullscreen' },
+        // no full screen item: macOS adds its own to the menu named View
         { role: 'toggleDevTools' },
       ],
     },
