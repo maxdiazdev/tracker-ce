@@ -6,9 +6,11 @@
 #include "FileSystemDesktop.h"
 #include "Ft812.h"
 #include "Platform.h"
+#include "desktopMode/desktopCall.h"
 
 #include <algorithm>
 #include <deque>
+#include <utility>
 
 // The Tracker+ hardware for the Mac app. Everything runs on one thread: audio and input arrive
 // between two turns of the Tracker's main loop, so nothing needs interrupts or locks.
@@ -207,6 +209,8 @@ class UsbDesktop final : public Usb
     {
         return tx.size() + size <= txLimit && put(tx, txLimit, data, size);
     }
+    bool takeCall() { return std::exchange(called, false); }
+    void cableMidi(uint32_t packet) { called = desktopCallReceive(&callProgress, packet) || called; }
     int cableWrite(const uint8_t* data, int size) { return put(rx, rxLimit, data, size); }
     int cableRead(uint8_t* data, int size) { return take(tx, data, size); }
 
@@ -228,6 +232,8 @@ class UsbDesktop final : public Usb
     bool enabled[5] = {};
     std::deque<uint8_t> rx, tx;
     uint32_t rxLimit = 0, txLimit = 0;
+    uint8_t callProgress = 0;
+    bool called = false;
 };
 
 class UsbAudioDesktop final : public UsbAudio // the separate tracks for a computer: not needed

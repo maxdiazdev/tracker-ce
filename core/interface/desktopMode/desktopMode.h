@@ -11,6 +11,9 @@ class Platform;
 // Desktop Mode (Tracker+ only): the Tracker+ becomes the screen, controls and audio output of an
 // app on the computer. Input goes out and drawings and pad lights come in over USB serial, the
 // computer's sound over USB audio. Entered from Config > USB, left with Shift + Config (hold).
+// It is also entered when the Mac app calls (desktopCall.h) while the Tracker+ is not in use, and
+// then left again when the app is gone. After Shift + Config it stays out until the app was closed
+// or the cable was unplugged.
 class DesktopMode
 {
   public:

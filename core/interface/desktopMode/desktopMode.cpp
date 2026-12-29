@@ -7,7 +7,9 @@ DesktopMode desktopMode;
 #include "Platform.h"
 #include "ThemeManager.h"
 #include "core/interface.h"
+#include "desktopMode/desktopCall.h"
 #include "display.h"
+#include "fileManager.h"
 #include "mtAudioEngine.h"
 #include "mtPadsBacklight.h"
 #include "mtSequencer.h"
@@ -55,6 +57,40 @@ void functKnob(int16_t value)
 {
     desktopMode.onKnob(value);
 }
+
+constexpr uint32_t kLeaveTimeoutMs = 10000;
+bool enteredByCall = false;
+bool hostSeen = false; // since the mode was entered
+bool stayOut = false;  // calls are not answered
+uint32_t lastCallMs = 0;
+
+// Enters the mode when the Mac app calls and the Tracker+ is not in use
+void answerCall()
+{
+    Platform* platform = mtInterface.getPlatform();
+    if (platform == nullptr || !takeDesktopCall())
+    {
+        return;
+    }
+
+    // The app calls about once a second. A pause means that it was closed or unplugged.
+    uint32_t nowMs = platform->getTimer()->millis();
+    if ((nowMs - lastCallMs) > kLeaveTimeoutMs)
+    {
+        stayOut = false;
+    }
+    lastCallMs = nowMs;
+
+    if (stayOut || !mtInterface.isReadyForDesktopMode())
+    {
+        return;
+    }
+
+    mtInterface.handleDesktopMode(1);
+    enteredByCall = true;
+    // The project stays open. Save the latest changes now instead of in up to 10 s.
+    newFileManager.autosaveProjectStruct_ASAP();
+}
 }
 
 void DesktopMode::start(Platform* platform)
@@ -69,6 +105,9 @@ void DesktopMode::start(Platform* platform)
 
     active = true;
     exitRequested = false;
+    enteredByCall = false;
+    hostSeen = false;
+    lastHostMessageMs = platform->getTimer()->millis();
     hostConnected = false;
     drawPending = false;
 
@@ -90,6 +129,8 @@ void DesktopMode::start(Platform* platform)
 void DesktopMode::stop()
 {
     active = false;
+    stayOut = true;
+    lastCallMs = platform->getTimer()->millis();
     hostConnected = false;
     drawPending = false;
 
@@ -102,6 +143,7 @@ void DesktopMode::stop()
 
     Usb* usb = platform->getUsb();
     usb->stopSerialLink();
+    takeDesktopCall(); // forget a call that came in while the mode was on
     usb->setClassState(Usb::ClassType::kSerial, false);
     usb->setClassState(Usb::ClassType::kAudioOut, wasAudioOutEnabled);
     engine.refreshOutputSourceOutsideTheRecorder();
@@ -112,6 +154,7 @@ void DesktopMode::update()
 {
     if (!active)
     {
+        answerCall();
         return;
     }
 
@@ -127,6 +170,15 @@ void DesktopMode::update()
     if (hostConnected && (platform->getTimer()->millis() - lastHostMessageMs) > kHostTimeoutMs)
     {
         setHostConnected(false);
+    }
+
+    if (enteredByCall && !hostConnected &&
+        (platform->getTimer()->millis() - lastHostMessageMs) > kLeaveTimeoutMs)
+    {
+        mtInterface.handleDesktopMode(0);
+        // Come back when the app calls again, unless it never got through
+        stayOut = !hostSeen;
+        return;
     }
 
     uint32_t delayUs = 0;
@@ -240,6 +292,7 @@ void DesktopMode::handleMessage()
         case kHostHello:
         {
             setHostConnected(true);
+            hostSeen = true;
 
             const char* buildId = platform->getSystemInfo()->buildId;
             int idLength = strlen(buildId);

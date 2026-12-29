@@ -184,6 +184,14 @@ extern "C"
     {
         return platform->usb.cableWrite(data, size);
     }
+    bool takeDesktopCall()
+    {
+        return platform->usb.takeCall();
+    }
+    EMSCRIPTEN_KEEPALIVE void td_link_midi(uint32_t packet)
+    {
+        platform->usb.cableMidi(packet);
+    }
     EMSCRIPTEN_KEEPALIVE int td_link_read(uint8_t* data, int size)
     {
         return platform->usb.cableRead(data, size);

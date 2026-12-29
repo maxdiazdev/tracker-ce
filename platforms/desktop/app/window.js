@@ -1,5 +1,6 @@
 const { ipcRenderer, clipboard } = require('electron');
 const { createRing } = require('./ring.js');
+const { CALL } = require('./link.js');
 
 const PAD = 0, BUTTON = 1, KNOB = 2;
 const TRACKER = { usbVendorId: 0x16d0, usbProductId: 0x1119 };
@@ -149,6 +150,19 @@ async function runPort(port) {
   try { await port.close(); } catch { /* already gone */ }
 }
 
+// Outside Desktop Mode the Tracker+ has no serial port, only MIDI. Asked over MIDI, it enters Desktop
+// Mode when it is not in use.
+let midi = null, calling = 0; // calling: since when, 0 when no Tracker+ is there
+
+function callTracker() {
+  const outputs = midi ? [...midi.outputs.values()].filter((o) => /tracker plus/i.test(o.name)) : [];
+  for (const output of outputs) {
+    try { output.send(CALL); } catch { /* just unplugged */ }
+  }
+  calling = outputs.length ? calling || Date.now() : 0;
+  showConnection();
+}
+
 async function findTracker() {
   if (!writer) {
     const ports = await navigator.serial.getPorts();
@@ -157,7 +171,9 @@ async function findTracker() {
       return info.usbVendorId === TRACKER.usbVendorId && info.usbProductId === TRACKER.usbProductId;
     });
     if (port) usePort(port);
-    else await ipcRenderer.invoke('ask-for-port');
+    else if (!await ipcRenderer.invoke('ask-for-port')) callTracker();
+  } else {
+    calling = 0;
   }
   setTimeout(findTracker, 1000);
 }
@@ -167,7 +183,9 @@ function showConnection() {
   $('connection').textContent = c.connected ? `Tracker+ connected (firmware ${c.version})${
     firmwareMatches(c.version) === false ? '. It differs from the firmware in this app: click here' : ''}`
     : c.error === 'version' ? 'This Tracker+ firmware does not match the app: click here to update it'
-      : 'Tracker+ not connected. On it, open Config > USB > Desktop Mode';
+      : !calling ? 'Tracker+ not connected. Plug it in by USB'
+        : Date.now() - calling < 8000 ? 'Connecting to the Tracker+…'
+          : 'The Tracker+ is busy or was disconnected on it. To connect, open Config > USB > Desktop Mode';
   $('connection').className = `state ${c.connected && firmwareMatches(c.version) !== false ? 'on' : 'off'}`;
   if (c.version) localStorage.setItem('trackerFirmware', c.version);
   showVersions();
@@ -212,7 +230,10 @@ engine.onmessage = ({ data }) => {
     case 'lights': showLights(data.levels); break;
     case 'stats': stats = data.stats; break;
     case 'connection': connection = { ...data.state }; showConnection(); break;
-    case 'started': showConnection(); document.body.dataset.started = 'yes'; findTracker(); break;
+    case 'started': showConnection(); document.body.dataset.started = 'yes';
+      navigator.requestMIDIAccess({ sysex: true }).then((access) => { midi = access; })
+        .catch((e) => { connection.lastProblem = `MIDI: ${e}`; }).finally(findTracker);
+      break;
     case 'failed': showMessage(`The Tracker could not start.\n\n${data.message}`); break;
     case 'restart': location.reload(); break;
     case 'quit': ipcRenderer.send('quit'); break;

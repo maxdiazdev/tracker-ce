@@ -1,12 +1,13 @@
 // Starts the real app and uses it as a person would. Needs Playwright, and ELECTRON set to the
 // Electron program when it is not in app/node_modules.
 const assert = require('assert');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { _electron } = require('playwright');
 const { TestTracker, B, BUTTON, PAD } = require('./harness.js');
+const { CALL } = require('../app/link.js');
 
 const appFolder = path.join(__dirname, '../app');
 
@@ -101,6 +102,27 @@ async function checkVersions(app, page, volumes, shot) {
   assert(await page.locator('#versions').isHidden());
 }
 
+// The app calls a Tracker+ outside Desktop Mode through the Mac's real MIDI system
+async function checkCall(page) {
+  const status = page.locator('#connection');
+  assert.match(await status.textContent(), /Plug it in/);
+  const program = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tracker-midi-')), 'midi_tracker');
+  execFileSync('cc', ['-w', '-o', program, path.join(__dirname, 'midi_tracker.c'),
+    '-framework', 'CoreMIDI', '-framework', 'CoreFoundation']);
+  const tracker = spawn(program);
+  let heard = '';
+  tracker.stdout.on('data', (text) => { heard += text; });
+  await page.getByText('Connecting to the Tracker+').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(2500);
+  tracker.kill();
+  const lines = heard.trim().split('\n').map((line) => line.trim());
+  assert.strictEqual(lines[0], 'ready');
+  const message = Buffer.from(CALL).toString('hex').match(/../g).join(' ');
+  assert(lines.length >= 3 && lines.slice(1).every((line) => line === message), `MIDI: ${heard}`);
+  await page.getByText('Plug it in').waitFor({ timeout: 15000 });
+  console.log('::notice::the app called the Tracker+ over MIDI:', lines[1]);
+}
+
 // The items of a menu as the Mac shows them, with those that macOS adds itself
 function menuItems(pid, menu) {
   return execFileSync('osascript', ['-e', `tell application "System Events" to tell (first process whose unix id is ${pid})
@@ -143,6 +165,7 @@ async function main() {
   await page.waitForTimeout(700);
   await shot('app_song');
 
+  if (process.platform === 'darwin') await checkCall(page);
   await connectTracker(page, card, shot);
 
   await checkVersions(app, page, volumes, shot);

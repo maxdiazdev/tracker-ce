@@ -1,7 +1,8 @@
 # Tracker Desktop (Mac app)
 
-The Tracker CE software of the Tracker+, compiled for a Mac. The Tracker+ in Desktop Mode
-(Config > USB > Desktop Mode) is its screen, controls and sound output.
+The Tracker CE software of the Tracker+, compiled for a Mac. The Tracker+ in Desktop Mode is its
+screen, controls and sound output. It enters Desktop Mode by itself when the app is open, or with
+Config > USB > Desktop Mode.
 
 How it works:
 
@@ -11,6 +12,9 @@ How it works:
 - `src/Ft812.cpp` is the display chip in software. It turns what the Tracker code draws into
   commands for two screens: the window and the Tracker+. Only changed bytes are sent.
 - The messages to the Tracker+ are described in `core/interface/desktopMode/desktopLink.h`.
+- Outside Desktop Mode the Tracker+ has no serial port. The app then sends a short MIDI message about
+  once a second (`core/interface/desktopMode/desktopCall.h`). The Tracker+ answers by entering Desktop
+  Mode, but only when it is not in use (`Interface::isReadyForDesktopMode`).
 - `icon/` is the app icon: `icon.svg`, a simpler drawing for the smallest size, and the `.icns` made from them.
 - A folder on the Mac stands in for the SD card.
 - Samples have 1 GB of memory while they load (Tracker+: 60 MB). After that, long ones play from the
@@ -31,6 +35,7 @@ Build, with [Emscripten](https://emscripten.org) 7.0.5 and Node 22 or later:
 Tests, no hardware needed (`OUT=<folder>` saves the screens as pictures):
 
     node tests/link_test.js      # window and Tracker+ show the same, input, lights, reconnecting
+    node tests/connect_test.js   # the Tracker+ enters and leaves Desktop Mode by itself
     node tests/project_test.js   # save, open and save again
     node tests/sound_test.js     # pitch, volume, pattern timing
     node tests/memory_test.js    # samples far bigger than the Tracker+'s memory

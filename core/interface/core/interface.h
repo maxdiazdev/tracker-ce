@@ -62,6 +62,7 @@ class Interface
     void handlePowerButtonAction(uint8_t state);
     void handleFileTransferMode(uint8_t state);
     void handleDesktopMode(uint8_t state);
+    bool isReadyForDesktopMode();
 
     void refreshInterfaceControlsColors();
 

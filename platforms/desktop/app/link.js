@@ -6,6 +6,9 @@ const MAX_DRAW_WORDS = 4088 / 4;
 const FROM_TRACKER = { HELLO: 0x01, INPUT: 0x02, PONG: 0x03, AUDIO_DELAY: 0x04, DRAW_DONE: 0x05 };
 const TO_TRACKER = { HELLO: 0x81, PING: 0x82, LIGHTS: 0x83, DRAW: 0x84 };
 
+// Asks a Tracker+ outside Desktop Mode to enter it: a MIDI message, see desktopCall.h
+const CALL = [0xf0, 0x7d, ...Buffer.from('T+DESK'), 0xf7];
+
 const MAX_PAYLOAD = 4092;
 
 function buildFrame(type, payload = []) {
@@ -46,4 +49,4 @@ class Parser {
   }
 }
 
-module.exports = { PROTOCOL_VERSION, MAX_DRAW_WORDS, FROM_TRACKER, TO_TRACKER, buildFrame, Parser };
+module.exports = { PROTOCOL_VERSION, MAX_DRAW_WORDS, FROM_TRACKER, TO_TRACKER, CALL, buildFrame, Parser };

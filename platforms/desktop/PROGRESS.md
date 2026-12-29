@@ -8,6 +8,10 @@ Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
 - The real Tracker code runs in the app and draws all its screens in the window.
 - The Tracker+ in Desktop Mode shows the same picture and lights; its pads, buttons and knob work
   the app. It reconnects by itself, and a damaged message repairs itself.
+- Connecting: with the app open, the Tracker+ enters Desktop Mode by itself, and leaves it 10 s after
+  the app is gone. It waits while it plays, saves, has something held down, or shows Config, File, the
+  Sample Loader, Sample Editor or Sample Recorder. After Shift + Config it stays out until the app was
+  gone for 10 s. Its open project stays in memory, and unsaved changes go to its Workspace at once.
 - Sound: samples (long ones stream from disk), pattern playback, sample editor effects, master
   volume, equalizer. It plays through the Tracker+ when that is there, otherwise the Mac.
 - Samples are no longer limited by the Tracker+'s memory, and the Sample Loader does not show it. One
@@ -25,6 +29,7 @@ Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
 | Firmware for all 3 devices | compiled by GitHub Actions |
 | Original and Mini unchanged | firmware files byte for byte the same as before (same compiler) |
 | Picture, input, lights, reconnecting, leaving | simulated: a second copy of the Tracker code plays the Tracker+ |
+| Connecting by itself, waiting, staying out | simulated: `tests/connect_test.js`; the app's MIDI message on a GitHub Mac. Real Tracker+: not yet |
 | Pitch, volume, pattern timing, projects | simulated: `tests/` |
 | Loading, playing and editing big samples | simulated: `tests/memory_test.js` |
 | Sound maths | against real ARM instructions in an emulator |

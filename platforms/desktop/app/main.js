@@ -104,7 +104,7 @@ function allowTracker() {
   const s = session.defaultSession;
   s.setSpellCheckerEnabled(false); // it would download a dictionary
   s.webRequest.onBeforeRequest(({ url }, done) => done({ cancel: !/^(file|devtools|blob):/.test(url) }));
-  const allowed = ['serial', 'media', 'speaker-selection', 'fullscreen', 'clipboard-sanitized-write'];
+  const allowed = ['serial', 'midi', 'midiSysex', 'media', 'speaker-selection', 'fullscreen', 'clipboard-sanitized-write'];
   s.setPermissionCheckHandler((_contents, permission) => allowed.includes(permission));
   s.setPermissionRequestHandler((_contents, permission, done) =>
     done(permission !== 'media' && allowed.includes(permission))); // never the microphone

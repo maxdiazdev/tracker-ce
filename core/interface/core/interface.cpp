@@ -420,6 +420,44 @@ void Interface::handleDesktopMode(uint8_t state)
     }
 }
 
+#if defined(PLATFORM_IMX) && !defined(TRACKER_MINI)
+// Whether Desktop Mode may start by itself: nothing plays, is held down or is being saved, and the
+// screen is one that has no unfinished work (as the Sample Editor or a firmware update would)
+bool Interface::isReadyForDesktopMode()
+{
+    const hModule screens[] = { &patternEditor,    &songEditor,   &performanceMode,
+                                &instrumentEditor, &masterParams, &samplePlayback };
+    bool ready = false;
+    for (hModule screen : screens)
+    {
+        ready = ready || onScreenModule == screen;
+    }
+
+    if (!ready || operatingMode != mtOperatingModeRun || !fileSystem->isSdCardInserted() ||
+        !sequencer.isStop() || newFileManager.getStatus() != fmIdle ||
+        ModuleBase::keyboardManager.getState())
+    {
+        return false;
+    }
+
+    for (int i = 0; i < interfaceButtonsCount; i++)
+    {
+        if (platform->getButtons()->isButtonPressed(i))
+        {
+            return false;
+        }
+    }
+    for (int i = 0; i < interfacePadsCount; i++)
+    {
+        if (platform->getPads()->isButtonPressed(i))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+#endif
+
 void Interface::refreshInterfaceControlsColors()
 {
     songTimer.refreshColors();

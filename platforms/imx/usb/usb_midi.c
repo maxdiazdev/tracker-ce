@@ -45,6 +45,20 @@ volatile MidiUsbMessage midiMessageQueue[QUEUE_SIZE];
 
 volatile static usb_device_composite_struct_t* g_deviceComposite;
 
+#ifndef TRACKER_MINI
+#include "../../../core/interface/desktopMode/desktopCall.h"
+
+static uint8_t s_desktopCallProgress = 0;
+volatile static uint8_t s_desktopCalled = 0;
+
+bool takeDesktopCall(void)
+{
+    bool called = s_desktopCalled != 0;
+    s_desktopCalled = 0;
+    return called;
+}
+#endif
+
 //#define DEBUG_PRINT_MIDI_OUT_STATUS
 #ifdef DEBUG_PRINT_MIDI_OUT_STATUS
 uint32_t lastClkCount = 0;
@@ -109,6 +123,13 @@ usb_status_t USB_DeviceMidiCallback(class_handle_t handle, uint32_t event, void*
             {
                 bool skipMessage = false;
                 frame = ((uint32_t*)s_currRecvBuf)[index / 4];
+
+#ifndef TRACKER_MINI
+                if (desktopCallReceive(&s_desktopCallProgress, frame))
+                {
+                    s_desktopCalled = 1;
+                }
+#endif
 
                 type1 = frame & 15;
                 type2 = (frame >> 12) & 15;

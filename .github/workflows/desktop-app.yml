@@ -98,6 +98,7 @@ jobs:
           mkdir -p screens
           export OUT="$PWD/screens"
           node tests/link_test.js
+          node tests/connect_test.js
           node tests/project_test.js
           node tests/sound_test.js
           node tests/memory_test.js
