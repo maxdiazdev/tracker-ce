@@ -1,0 +1,31 @@
+:root { --bg: #161616; --key: #2a2a2a; --line: #3b3b3b; --text: #cfcfcf; --dim: #8b8b8b; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font: 12px -apple-system, "Helvetica Neue", sans-serif; user-select: none; overflow: hidden; }
+body { display: flex; flex-direction: column; }
+header { display: flex; justify-content: space-between; gap: 16px; padding: 8px 12px; color: var(--dim); }
+.state.on { color: #6fcf6f; }
+.state.off { color: #d9a441; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 0 12px 12px; container-type: size; }
+canvas { display: block; background: #000; aspect-ratio: 5 / 3;
+  width: min(100%, (100cqh - var(--controls)) * 5 / 3); }
+main { --controls: 372px; }
+main.alone { --controls: 8px; }
+main.alone #controls { display: none; }
+#controls { width: min(100%, 976px); display: flex; flex-direction: column; gap: 10px; }
+#screenButtons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+#panel { display: grid; grid-template-columns: 1fr 340px; gap: 14px; }
+#pads { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; align-content: start; }
+#buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+#knob { margin-top: 6px; padding: 9px; text-align: center; color: var(--dim);
+  border: 1px solid var(--line); border-radius: 20px; }
+.key { background: var(--key); border: 1px solid var(--line); border-radius: 4px; color: var(--text);
+  font: inherit; font-size: 10px; min-height: 34px; padding: 2px; line-height: 1.15; }
+.key.pad { aspect-ratio: 1; min-height: 0; color: var(--dim); display: flex; align-items: flex-end;
+  justify-content: center; }
+.key.down { border-color: #fff; background: #444; }
+#message { position: fixed; inset: 0; background: #000c; display: grid; place-content: center;
+  text-align: center; gap: 12px; padding: 40px; }
+#message[hidden] { display: none; }
+#message p { white-space: pre-wrap; max-width: 640px; max-height: 60vh; overflow: hidden; margin: 0; }

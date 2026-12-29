@@ -21,6 +21,7 @@ Profiler* Profiler::instance = nullptr;
 
 void Profiler::init()
 {
+#ifndef PLATFORM_DESKTOP
     // allocate and then free all available memory for malloc to claim all space
     // from sbrk, so that mallinfo data includes all of it
 
@@ -43,6 +44,7 @@ void Profiler::init()
     std::for_each(std::rbegin(allocations), std::rend(allocations), [](void* buf) { free(buf); });
     allocations.clear();
     allocations.shrink_to_fit();
+#endif
 
     struct mallinfo mi = mallinfo();
     (void)mi;
@@ -59,7 +61,7 @@ size_t Profiler::freeRamBytes()
 
 size_t Profiler::maxStackBytes()
 {
-#ifdef PLATFORM_IMX
+#if defined(PLATFORM_IMX) && !defined(PLATFORM_DESKTOP)
     const uint8_t* base = (uint8_t*)&_vStackBase;
     const uint8_t* top = (uint8_t*)&_vStackTop;
 

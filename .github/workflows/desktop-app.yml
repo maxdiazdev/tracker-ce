@@ -1,0 +1,68 @@
+name: Build Mac App
+
+on:
+  push:
+    branches: [ 'feature/desktop-mode' ]
+    paths: [ 'core/**', 'synth/**', 'util/**', 'platforms/desktop/**', 'version.mk', '.github/workflows/desktop-app.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac-app:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: platforms/desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Emscripten
+        working-directory: .
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 7.0.5
+          "$RUNNER_TEMP/emsdk/emsdk" activate 7.0.5
+
+      - name: Compile the Tracker code
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          make -j4
+
+      - name: Package the app (Apple and Intel processors)
+        run: |
+          cd app
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-audit --no-fund
+          npx electron-packager . "Tracker Desktop" --platform=darwin --arch=universal --out=../dist \
+            --overwrite --app-bundle-id=local.tracker.desktop --app-category-type=public.app-category.music
+          cd ../dist/*universal
+          codesign --force --deep --sign - "Tracker Desktop.app"
+          codesign --verify --deep --strict "Tracker Desktop.app"
+
+      - name: Test the Tracker code and the link to the Tracker+
+        run: |
+          mkdir -p screens
+          OUT="$PWD/screens" node tests/link_test.js
+
+      - name: Test the packaged app
+        run: |
+          export NODE_PATH="$PWD/app/node_modules" ELECTRON_PACKED=1 OUT="$PWD/screens"
+          export ELECTRON="$(echo "$PWD"/dist/*universal/"Tracker Desktop.app"/Contents/MacOS/"Tracker Desktop")"
+          node tests/app_test.js
+
+      - name: Zip the app
+        run: ditto -c -k --keepParent dist/*universal/"Tracker Desktop.app" "Tracker-Desktop.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tracker-desktop-mac
+          path: platforms/desktop/Tracker-Desktop.zip
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-screens
+          path: platforms/desktop/screens

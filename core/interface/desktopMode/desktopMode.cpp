@@ -5,6 +5,7 @@ DesktopMode desktopMode;
 #if defined(PLATFORM_IMX) && !defined(TRACKER_MINI)
 
 #include "Platform.h"
+#include "ThemeManager.h"
 #include "core/interface.h"
 #include "display.h"
 #include "mtAudioEngine.h"
@@ -36,7 +37,7 @@ constexpr int kMaxSentPayload = 64;
 
 const char* const kTitleText = "Desktop Mode";
 const char* const kInfoText = {
-    "Waiting for computer. Open the Desktop Mode page and press Connect. "
+    "Waiting for computer. Open the Tracker Desktop app on the Mac. "
     "To exit, hold Shift and Config."
 };
 
@@ -93,8 +94,7 @@ void DesktopMode::stop()
     drawPending = false;
 
     clearLights();
-    display.setPaused(false);
-    display.resetControlQueue();
+    resumeDisplay();
     display.destroyControl(infoControl);
     display.destroyControl(titleControl);
     infoControl = -1;
@@ -298,8 +298,7 @@ void DesktopMode::setHostConnected(bool connected)
         drawPending = false;
         clearLights();
         // back to the waiting screen
-        display.setPaused(false);
-        display.resetControlQueue();
+        resumeDisplay();
         display.refreshControl(titleControl);
         display.refreshControl(infoControl);
     }
@@ -322,6 +321,17 @@ void DesktopMode::setLights(const uint8_t* pairs, int length)
 void DesktopMode::clearLights()
 {
     padsBacklight.clearGlobalPads(1, 1, 0);
+}
+
+void DesktopMode::resumeDisplay()
+{
+    if (display.isPaused())
+    {
+        // the computer's drawings use the same display memory, maybe with another font
+        ThemeManager::applyFont(ThemeManager::getCurrentFontIndex());
+        display.setPaused(false);
+    }
+    display.resetControlQueue();
 }
 
 void DesktopMode::showWaitingScreen()

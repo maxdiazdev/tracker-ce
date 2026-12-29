@@ -1,0 +1,16 @@
+{
+  "name": "tracker-desktop",
+  "productName": "Tracker Desktop",
+  "version": "0.1.0",
+  "description": "The Tracker CE software on a Mac, with the Tracker+ as screen, controls and sound",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2",
+    "playwright": "1.63.0"
+  }
+}

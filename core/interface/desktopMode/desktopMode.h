@@ -31,6 +31,7 @@ class DesktopMode
 
     void setInputHandlers();
     void showWaitingScreen();
+    void resumeDisplay();
     void readMessages();
     void handleMessage();
     void setHostConnected(bool connected);

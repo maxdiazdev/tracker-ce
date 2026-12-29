@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tracker Desktop</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span id="connection" class="state">Starting…</span>
+  <span id="sound" class="state"></span>
+</header>
+<main>
+  <canvas id="screen" width="800" height="480"></canvas>
+  <section id="controls">
+    <div id="screenButtons"></div>
+    <div id="panel">
+      <div id="pads"></div>
+      <div id="side">
+        <div id="buttons"></div>
+        <div id="knob" title="Scroll here or on the screen">Knob: scroll</div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="message" hidden><p></p><button>Restart</button></div>
+<script src="window.js"></script>
+</body>
+</html>

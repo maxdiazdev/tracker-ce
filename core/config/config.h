@@ -1,8 +1,14 @@
 #ifndef CONFIG_CONFIG_H_
 #define CONFIG_CONFIG_H_
 
+#ifdef PLATFORM_DESKTOP
+// The Mac app runs the "interrupts" itself, between two steps of the main loop
+#define DISABLE_GLOBAL_INTERRUPTS() ((void)0)
+#define ENABLE_GLOBAL_INTERRUPTS()  ((void)0)
+#else
 #define DISABLE_GLOBAL_INTERRUPTS() __asm__ volatile("CPSID i" ::: "memory")
 #define ENABLE_GLOBAL_INTERRUPTS()  __asm__ volatile("CPSIE i" ::: "memory")
+#endif
 
 #define DMAMEM            __attribute__((section(".dmabuffers"), used))
 #define AUDIO_CORE_FLASH  __attribute__((section(".audio_flash_functions"), used))

@@ -1,0 +1,112 @@
+const { app, BrowserWindow, Menu, dialog, ipcMain, powerSaveBlocker, session, shell } =
+  require('electron');
+const fs = require('fs');
+const path = require('path');
+
+// The Tracker+ in Desktop Mode, as listed over USB
+const isTracker = (port) => Number(port.vendorId) === 0x16d0 && Number(port.productId) === 0x1119;
+
+app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+let window;
+
+function readSettings() {
+  try {
+    return JSON.parse(fs.readFileSync(settingsFile(), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+// The folder that stands in for the SD card
+function cardFolder() {
+  const folder = process.env.TRACKER_CARD || readSettings().folder ||
+    path.join(app.getPath('music'), 'Tracker Card');
+  fs.mkdirSync(folder, { recursive: true });
+  return folder;
+}
+
+async function chooseFolder() {
+  const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+    title: 'Card folder',
+    message: 'Choose a folder laid out like the SD card. Use a copy, not your only version.',
+    defaultPath: cardFolder(),
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  if (canceled) return;
+  fs.writeFileSync(settingsFile(), JSON.stringify({ ...readSettings(), folder: filePaths[0] }));
+  window.reload();
+}
+
+function createWindow() {
+  window = new BrowserWindow({
+    width: 1000, height: 900, minWidth: 520, minHeight: 400,
+    backgroundColor: '#161616', title: 'Tracker Desktop',
+    webPreferences: {
+      nodeIntegration: true, nodeIntegrationInWorker: true, contextIsolation: false,
+      backgroundThrottling: false,
+    },
+  });
+  window.loadFile('index.html');
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', (event) => event.preventDefault());
+}
+
+function createMenu() {
+  const send = (what) => () => window.webContents.send('menu', what);
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { role: 'appMenu' },
+    {
+      label: 'Tracker',
+      submenu: [
+        { label: 'Show Card Folder', click: () => shell.openPath(cardFolder()) },
+        { label: 'Choose Card Folder…', click: chooseFolder },
+        { type: 'separator' },
+        { label: 'Copy Test Results', click: send('results') },
+        { label: 'Restart Tracker', click: () => window.reload() },
+      ],
+    },
+    {
+      label: 'View',
+      submenu: [
+        { label: 'Show or Hide Buttons and Pads', accelerator: 'Cmd+B', click: send('controls') },
+        { role: 'togglefullscreen' },
+        { role: 'toggleDevTools' },
+      ],
+    },
+    { role: 'windowMenu' },
+  ]));
+}
+
+function allowTracker() {
+  const s = session.defaultSession;
+  const allowed = ['serial', 'media', 'speaker-selection', 'fullscreen', 'clipboard-sanitized-write'];
+  s.setPermissionCheckHandler((_contents, permission) => allowed.includes(permission));
+  s.setPermissionRequestHandler((_contents, permission, done) => done(allowed.includes(permission)));
+  s.setDevicePermissionHandler(({ deviceType, device }) => deviceType === 'serial' && isTracker(device));
+  s.on('select-serial-port', (event, ports, _contents, done) => {
+    event.preventDefault();
+    const port = ports.find(isTracker);
+    done(port ? port.portId : '');
+  });
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit(); // two copies would write to the same card folder
+} else {
+  app.on('second-instance', () => window && window.show());
+  app.whenReady().then(() => {
+    allowTracker();
+    createMenu();
+    ipcMain.handle('start', () => ({ folder: cardFolder(), version: app.getVersion() }));
+    // Asking for a serial port needs a user action: this call counts as one
+    ipcMain.handle('ask-for-port', () =>
+      window.webContents.executeJavaScript('requestTrackerPort()', true));
+    ipcMain.on('quit', () => app.quit());
+    powerSaveBlocker.start('prevent-app-suspension');
+    createWindow();
+  });
+  app.on('window-all-closed', () => app.quit());
+}
