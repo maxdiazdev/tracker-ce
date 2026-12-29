@@ -106,27 +106,41 @@ class TimerDesktop final : public Timer
     uint32_t clockCyclesPerUs() override { return 600; }
 };
 
+// The sound chip: master volume and equalizer. Bass Boost and Space are not there yet, the inputs
+// are not used.
 class CodecDesktop final : public Sgtl5000
 {
   public:
+    void process(int16_t* left, int16_t* right, int count);
+
     void init() override {}
     void setInputType(InputType) override {}
     void setHeadphoneSource(HeadphoneSource) override {}
     void setLineInLevel(int) override {}
     void setMicGain(int) override {}
     void setHeadphoneMuted(bool) override {}
-    void setMasterVolume(float volume) override { masterVolume = volume; }
+    void setMasterVolume(float volume) override;
     void setAutoVolumeEnabled(bool) override {}
     void configureAutoVolume(AutoVolumeParams*) override {}
     void setEnhanceBassEnabled(bool) override {}
     void configureEnhanceBass(EnhanceBassParams*) override {}
-    void setEqualizerType(EqualizerType) override {}
-    void configureFiveBandEqualizer(float*) override {}
+    void setEqualizerType(EqualizerType type) override { equalizer = type == kGraphicEqualizer; }
+    void configureFiveBandEqualizer(float* values) override;
     void enableSurroundSound(bool) override {}
     void configureSurroundSound(SurroundSoundParams*) override {}
     void enableHardwareProcessor(bool) override {}
 
-    float masterVolume = 1.0f;
+  private:
+    struct Band
+    {
+        float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
+        bool active = false;
+        float state[2][2] = {};
+    };
+    Band bands[5];
+    bool equalizer = false;
+    float gain = 1.0f;
+    float currentGain = 1.0f;
 };
 
 class RadioDesktop final : public Radio // no radio on a computer

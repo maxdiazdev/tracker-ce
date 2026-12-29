@@ -6,6 +6,10 @@ on:
     paths: [ 'core/**', 'synth/**', 'util/**', 'platforms/desktop/**', 'version.mk', '.github/workflows/desktop-app.yml' ]
   workflow_dispatch:
 
+concurrency:
+  group: mac-app-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -41,10 +45,14 @@ jobs:
           codesign --force --deep --sign - "Tracker Desktop.app"
           codesign --verify --deep --strict "Tracker Desktop.app"
 
-      - name: Test the Tracker code and the link to the Tracker+
+      - name: Test the Tracker code, projects, sound and the link to the Tracker+
         run: |
           mkdir -p screens
-          OUT="$PWD/screens" node tests/link_test.js
+          export OUT="$PWD/screens"
+          node tests/link_test.js
+          node tests/project_test.js
+          node tests/sound_test.js
+          node tests/random_test.js "$GITHUB_RUN_NUMBER"
 
       - name: Test the packaged app
         run: |

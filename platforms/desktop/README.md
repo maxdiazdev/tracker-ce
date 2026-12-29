@@ -23,7 +23,11 @@ Build, with [Emscripten](https://emscripten.org) 7.0.5 and Node 22 or later:
 
 Tests, no hardware needed (`OUT=<folder>` saves the screens as pictures):
 
-    node tests/link_test.js
+    node tests/link_test.js      # window and Tracker+ show the same, input, lights, reconnecting
+    node tests/project_test.js   # save, open and save again
+    node tests/sound_test.js     # pitch, volume, pattern timing
+    node tests/random_test.js 1  # random pads, buttons and knob turns
+    tests/dspinst_test.sh        # sound maths against real ARM instructions (Linux, qemu-user)
     NODE_PATH=app/node_modules node tests/app_test.js
 
 The workflow "Build Mac App" builds, tests and packages the app on every push.

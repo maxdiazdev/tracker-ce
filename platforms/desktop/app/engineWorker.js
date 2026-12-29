@@ -64,6 +64,7 @@ function tick() {
 }
 
 function loop() {
+  if (!running) return;
   const signal = Atomics.load(ring.state, SIGNAL);
   tick();
   const wait = Atomics.waitAsync(ring.state, SIGNAL, signal, 4);
@@ -103,8 +104,16 @@ self.onmessage = ({ data }) => {
     start(data).catch((e) => postMessage({ type: 'failed', message: String(e && e.stack || e) }));
     return;
   }
-  if (!engine) return;
+  if (!engine) {
+    if (data.type === 'leave') postMessage({ type: data.then });
+    return;
+  }
   switch (data.type) {
+    case 'leave':
+      running = false;
+      engine.saveWork();
+      postMessage({ type: data.then });
+      break;
     case 'input': engine.input(data.kind, data.index, data.state, data.value || 0); break;
     case 'release': engine.releaseAll(); break;
     case 'received': engine.receive(data.bytes); break;

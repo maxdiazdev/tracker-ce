@@ -49,6 +49,17 @@ class Engine {
     return state;
   }
 
+  // Finishes the work on the card folder before the app closes
+  saveWork(timeoutMs = 4000) {
+    const end = this.now() + timeoutMs;
+    while (this.now() < end) {
+      if (this.t._td_save_work()) return true;
+      this.t._td_audio(0);
+      this.t._td_update();
+    }
+    return false;
+  }
+
   // The next 128 samples, stereo: valid until the next call
   audio() {
     const p = this.t._td_audio(0) >> 1;

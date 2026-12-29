@@ -24,13 +24,21 @@ const PAD_ROWS = [
 ];
 
 const engine = new Worker('engineWorker.js');
+let failed = false;
 let stats = {}, connection = {}, soundName = '', soundOnTracker = false;
 
 function showMessage(text) {
+  failed = true;
   $('message').hidden = false;
   $('message').firstElementChild.textContent = text;
 }
 $('message').lastElementChild.onclick = () => location.reload();
+
+// Saves the work in progress first. then: 'restart' or 'quit'
+function leave(then) {
+  if (failed) then === 'quit' ? ipcRenderer.send('quit') : location.reload();
+  else engine.postMessage({ type: 'leave', then });
+}
 
 //-------------------------------------------------- buttons, pads and knob
 const elements = new Map(); // "kind:index" -> its key in the window
@@ -222,6 +230,7 @@ function results() {
 
 ipcRenderer.on('menu', (_event, what) => {
   if (what === 'results') clipboard.writeText(results());
+  if (what === 'restart' || what === 'quit') leave(what);
   if (what === 'controls') document.querySelector('main').classList.toggle('alone');
 });
 

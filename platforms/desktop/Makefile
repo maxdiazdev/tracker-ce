@@ -49,8 +49,9 @@ $(BUILD)/screen.js: src/screen/screen.cpp src/Ft812.cpp src/Ft812.h
 	  -sMODULARIZE -sEXPORT_NAME=createScreen -sENVIRONMENT=node,worker -sALLOW_MEMORY_GROWTH \
 	  --no-entry -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU32 -o $@ src/screen/screen.cpp src/Ft812.cpp
 
-$(OUT): $(CORE_OBJ) $(APP_OBJ)
-	@em++ $(LINK) -o $@ $^
+$(OUT): $(CORE_OBJ) $(APP_OBJ) tools/arm_division.js
+	@em++ $(LINK) -o $@ $(CORE_OBJ) $(APP_OBJ)
+	@"`command -v node`" tools/arm_division.js $(@:.js=.wasm) $(DIVISION_EXTRA)
 
 $(BUILD)/core/%.cpp.o: $(CORE)/%.cpp
 	@mkdir -p $(dir $@)
@@ -70,3 +71,4 @@ clean:
 
 -include $(CORE_OBJ:.o=.d) $(APP_OBJ:.o=.d)
 .PHONY: all clean
+.DELETE_ON_ERROR:

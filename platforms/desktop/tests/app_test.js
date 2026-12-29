@@ -94,7 +94,16 @@ async function main() {
   assert.strictEqual(stats.unknown, 0);
   assert(stats.blocks > 1000, 'the sound clock is not running');
   assert.deepStrictEqual(problems, []);
+  // write a note and close at once: it must be in the pattern file
+  const pattern = path.join(card, 'Workspace/patterns/pattern_01.mtp');
+  const before = fs.readFileSync(pattern);
+  await page.keyboard.press('Enter', { delay: 60 });
+  await page.keyboard.press('KeyT', { delay: 60 });
+  await page.waitForTimeout(200);
+  const closing = performance.now();
   await app.close();
+  assert(!fs.readFileSync(pattern).equals(before), 'no save on closing');
+  console.log(`saved and closed in ${Math.round(performance.now() - closing)} ms`);
   fs.rmSync(card, { recursive: true });
   console.log('app works');
 }

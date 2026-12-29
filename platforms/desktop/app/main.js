@@ -10,7 +10,12 @@ app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
-let window;
+let window, saved = false;
+
+function quit() {
+  saved = true;
+  app.quit();
+}
 
 function readSettings() {
   try {
@@ -37,7 +42,7 @@ async function chooseFolder() {
   });
   if (canceled) return;
   fs.writeFileSync(settingsFile(), JSON.stringify({ ...readSettings(), folder: filePaths[0] }));
-  window.reload();
+  window.webContents.send('menu', 'restart');
 }
 
 function createWindow() {
@@ -50,6 +55,12 @@ function createWindow() {
     },
   });
   window.loadFile('index.html');
+  window.on('close', (event) => { // the Tracker saves its work first, then asks to quit
+    if (saved) return;
+    event.preventDefault();
+    window.webContents.send('menu', 'quit');
+    setTimeout(quit, 6000);
+  });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
 }
@@ -65,7 +76,7 @@ function createMenu() {
         { label: 'Choose Card Folder…', click: chooseFolder },
         { type: 'separator' },
         { label: 'Copy Test Results', click: send('results') },
-        { label: 'Restart Tracker', click: () => window.reload() },
+        { label: 'Restart Tracker', click: send('restart') },
       ],
     },
     {
@@ -104,7 +115,7 @@ if (!app.requestSingleInstanceLock()) {
     // Asking for a serial port needs a user action: this call counts as one
     ipcMain.handle('ask-for-port', () =>
       window.webContents.executeJavaScript('requestTrackerPort()', true));
-    ipcMain.on('quit', () => app.quit());
+    ipcMain.on('quit', quit);
     powerSaveBlocker.start('prevent-app-suspension');
     createWindow();
   });

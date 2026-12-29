@@ -2,6 +2,7 @@
 #include "PlatformDesktop.h"
 #include "Tracker.h"
 #include "config.h"
+#include "fileManager.h"
 
 #include <algorithm>
 #include <emscripten.h>
@@ -90,6 +91,17 @@ extern "C"
         return platform->quitRequested ? 1 : platform->restartRequested ? 2 : 0;
     }
 
+    // Saves the work in progress to the Workspace folder, as the Tracker does when it is turned off.
+    // Call between two updates until it returns 1.
+    EMSCRIPTEN_KEEPALIVE int td_save_work()
+    {
+        if (newFileManager.getStatus() != fmIdle)
+        {
+            return 0; // still saving, or busy with something else
+        }
+        return !newFileManager.saveProjectToWorkspace(); // false: nothing left to save
+    }
+
     // Makes 128 samples: left, right, left, right... input holds the same number, or is null
     EMSCRIPTEN_KEEPALIVE const int16_t* td_audio(const int16_t* input)
     {
@@ -100,6 +112,7 @@ extern "C"
         memset(left, 0, sizeof(left));
         memset(right, 0, sizeof(right));
         tracker->updateAudioBuffers(left, right, kAudioBlockSamples);
+        platform->codec.process(left, right, kAudioBlockSamples);
         if (input)
         {
             memcpy(in, input, sizeof(in));
