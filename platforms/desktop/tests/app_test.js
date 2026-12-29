@@ -58,12 +58,55 @@ async function connectTracker(page, card, shot) {
   await run(300);
 }
 
+// The Versions panel: compares, and copies the app's firmware to a stand-in for the SD card
+async function checkVersions(app, page, volumes, shot) {
+  const openPanel = () => app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].webContents.send('menu', 'versions'));
+  const state = () => page.locator('#versionState').textContent();
+  await openPanel();
+  await page.locator('#versions').waitFor();
+  assert.match(await state(), /They match/); // the stand-in Tracker+ is built from the same commit
+  assert(await page.locator('#steps').isHidden());
+  await shot('app_versions');
+
+  await page.evaluate(() => { connection.version = 'fd78fb9'; showConnection(); });
+  assert.match(await state(), /different firmware/);
+  assert.match(await page.locator('#connection').textContent(), /click here/);
+
+  const { file, firmware } = await page.evaluate('versions');
+  if (!file && !process.env.ELECTRON_PACKED) {
+    console.log('no firmware in this build: copying it is not tested');
+  } else {
+    assert.strictEqual(file, `TrackerPlus_CE_${firmware}.ptf`);
+    await page.locator('#update').click();
+    await page.getByText('Waiting for the SD card').waitFor();
+    fs.mkdirSync(path.join(volumes, 'Backup/Projects'), { recursive: true }); // not a Tracker card
+    fs.mkdirSync(path.join(volumes, 'TRACKER/Workspace'), { recursive: true });
+    fs.mkdirSync(path.join(volumes, 'TRACKER/Firmware'));
+    await page.getByText('Copy to TRACKER').waitFor();
+    assert.strictEqual(await page.locator('#cards button').count(), 1);
+    await shot('app_update');
+    await page.getByText('Copy to TRACKER').click();
+    await page.getByText('Copied').waitFor();
+    assert.deepStrictEqual(fs.readdirSync(path.join(volumes, 'TRACKER/Firmware')), [file]);
+    const copy = fs.readFileSync(path.join(volumes, 'TRACKER/Firmware', file));
+    const included = await page.evaluate((name) => [...require('fs').readFileSync(
+      require('path').join(decodeURIComponent(location.pathname), '../engine/firmware', name)).subarray(0, 64)], file);
+    assert(copy.length > 1e6 && copy.subarray(0, 64).equals(Buffer.from(included)));
+    await shot('app_copied');
+    console.log('firmware copied to the card:', file);
+  }
+  await page.keyboard.press('Escape');
+  assert(await page.locator('#versions').isHidden());
+}
+
 async function main() {
   const card = fs.mkdtempSync(path.join(os.tmpdir(), 'tracker-card-'));
+  const volumes = fs.mkdtempSync(path.join(os.tmpdir(), 'tracker-volumes-'));
   const app = await _electron.launch({
     executablePath: process.env.ELECTRON || path.join(appFolder, 'node_modules/electron/dist/electron'),
     args: process.env.ELECTRON_PACKED ? [] : ['--no-sandbox', appFolder],
-    env: { ...process.env, TRACKER_CARD: card },
+    env: { ...process.env, TRACKER_CARD: card, TRACKER_VOLUMES: volumes },
   });
   const page = await app.firstWindow();
   const problems = [];
@@ -88,6 +131,8 @@ async function main() {
 
   await connectTracker(page, card, shot);
 
+  await checkVersions(app, page, volumes, shot);
+
   const text = await page.evaluate('results()');
   const stats = await page.evaluate('stats');
   console.log(text);
@@ -105,6 +150,7 @@ async function main() {
   assert(!fs.readFileSync(pattern).equals(before), 'no save on closing');
   console.log(`saved and closed in ${Math.round(performance.now() - closing)} ms`);
   fs.rmSync(card, { recursive: true });
+  fs.rmSync(volumes, { recursive: true });
   console.log('app works');
 }
 

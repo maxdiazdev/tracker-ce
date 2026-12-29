@@ -12,6 +12,10 @@ How it works:
   commands for two screens: the window and the Tracker+. Only changed bytes are sent.
 - The messages to the Tracker+ are described in `core/interface/desktopMode/desktopLink.h`.
 - A folder on the Mac stands in for the SD card.
+- The app carries the Tracker+ firmware it belongs with (`app/engine/firmware/`, put there by the
+  workflow). Tracker > Versions compares it with the Tracker+ and copies it to the SD card.
+  `tools/version.js` names the firmware after the last commit that changed its code, so a change to
+  the app alone needs no new firmware.
 
 Left out: the synth engines and `.ptfx` effects (ready-made ARM code), MIDI, games, pictures, radio.
 

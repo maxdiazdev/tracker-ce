@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, powerSaveBlocker, session, sh
   require('electron');
 const fs = require('fs');
 const path = require('path');
+const firmware = require('./firmware.js');
 
 // The Tracker+ in Desktop Mode, as listed over USB
 const isTracker = (port) => Number(port.vendorId) === 0x16d0 && Number(port.productId) === 0x1119;
@@ -14,6 +15,9 @@ app.commandLine.appendSwitch('disable-component-update');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+// Opened in the browser, never by the app itself: new builds, each with its firmware inside
+const BUILDS = 'https://github.com/maxdiazdev/tracker-ce/actions/workflows/desktop-app.yml' +
+  '?query=branch%3Afeature%2Fdesktop-mode+is%3Asuccess';
 let window, saved = false;
 
 function quit() {
@@ -79,6 +83,7 @@ function createMenu() {
         { label: 'Show Card Folder', click: () => shell.openPath(cardFolder()) },
         { label: 'Choose Card Folder…', click: chooseFolder },
         { type: 'separator' },
+        { label: 'Versions…', click: send('versions') },
         { label: 'Copy Test Results', click: send('results') },
         { label: 'Restart Tracker', click: send('restart') },
       ],
@@ -122,6 +127,10 @@ if (!app.requestSingleInstanceLock()) {
     // Asking for a serial port needs a user action: this call counts as one
     ipcMain.handle('ask-for-port', () =>
       window.webContents.executeJavaScript('requestTrackerPort()', true));
+    ipcMain.handle('versions', () => firmware.versions());
+    ipcMain.handle('find-cards', () => firmware.findCards());
+    ipcMain.handle('copy-firmware', (_event, card) => firmware.copyFirmware(card));
+    ipcMain.on('open-builds', () => shell.openExternal(BUILDS));
     ipcMain.on('quit', quit);
     powerSaveBlocker.start('prevent-app-suspension');
     createWindow();

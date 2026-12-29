@@ -167,13 +167,13 @@ class Engine {
     const view = new DataView(p.buffer, p.byteOffset, p.length);
     switch (type) {
       case FROM_TRACKER.HELLO: {
+        const version = new TextDecoder().decode(p.subarray(8));
         if (p[0] !== PROTOCOL_VERSION) {
-          this.on.connection({ connected: false, error: 'version' });
+          this.on.connection({ connected: false, error: 'version', version });
           return;
         }
         this.lastPing = 0;
         this.damaged = 0;
-        const version = new TextDecoder().decode(p.subarray(8));
         this.connected = true;
         this.resync();
         this.on.connection({ connected: true, version });
