@@ -78,6 +78,7 @@ function findKey(code) {
   return null;
 }
 window.addEventListener('keydown', (e) => {
+  if (!$('versions').hidden) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const key = findKey(e.code);
   if (!key) return;
@@ -163,10 +164,13 @@ async function findTracker() {
 
 function showConnection() {
   const c = connection;
-  $('connection').textContent = c.connected ? `Tracker+ connected (firmware ${c.version})`
-    : c.error === 'version' ? 'This Tracker+ firmware does not match the app: install the one that came with it'
+  $('connection').textContent = c.connected ? `Tracker+ connected (firmware ${c.version})${
+    firmwareMatches(c.version) === false ? '. It differs from the firmware in this app: click here' : ''}`
+    : c.error === 'version' ? 'This Tracker+ firmware does not match the app: click here to update it'
       : 'Tracker+ not connected. On it, open Config > USB > Desktop Mode';
-  $('connection').className = `state ${c.connected ? 'on' : 'off'}`;
+  $('connection').className = `state ${c.connected && firmwareMatches(c.version) !== false ? 'on' : 'off'}`;
+  if (c.version) localStorage.setItem('trackerFirmware', c.version);
+  showVersions();
 }
 
 //-------------------------------------------------- sound
@@ -219,6 +223,7 @@ engine.onerror = (e) => showMessage(`The Tracker stopped.\n\n${e.message}`);
 function results() {
   const s = stats;
   return [
+    `App: ${versions?.app}, with firmware ${versions?.firmware}`,
     `Tracker+: ${connection.connected ? `connected, firmware ${connection.version}` : 'not connected'}`,
     `Pad to sound: ${s.audioDelayUs ? `${(s.audioDelayUs / 1000).toFixed(1)} ms` : 'not measured'}`,
     `Sound: ${soundName}, ${s.delayMs?.toFixed(1)} ms ready + ${(sound?.baseLatency * 1000).toFixed(1)} ms output, ${s.gaps} samples missing`,
@@ -229,6 +234,7 @@ function results() {
 }
 
 ipcRenderer.on('menu', (_event, what) => {
+  if (what === 'versions') openVersions();
   if (what === 'results') clipboard.writeText(results());
   if (what === 'restart' || what === 'quit') leave(what);
   if (what === 'controls') document.querySelector('main').classList.toggle('alone');

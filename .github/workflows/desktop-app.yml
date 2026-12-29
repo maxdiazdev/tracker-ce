@@ -3,7 +3,7 @@ name: Build Mac App
 on:
   push:
     branches: [ 'feature/desktop-mode' ]
-    paths: [ 'core/**', 'synth/**', 'util/**', 'platforms/desktop/**', 'version.mk', '.github/workflows/desktop-app.yml' ]
+    paths: [ 'core/**', 'synth/**', 'util/**', 'platforms/desktop/**', 'platforms/imx/**', 'version.mk', 'Makefile', '.github/workflows/desktop-app.yml' ]
   workflow_dispatch:
 
 concurrency:
@@ -14,7 +14,40 @@ permissions:
   contents: read
 
 jobs:
+  # The Tracker+ firmware that goes inside the app. Same compiler and cache as build.yml.
+  firmware:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tools/version.js reads the history
+
+      - name: Cache GNU Arm Embedded Toolchain 10.3-2021.10
+        id: cache-toolchain
+        uses: actions/cache@v4
+        with:
+          path: agt/10.3
+          key: arm-none-eabi-10.3-2021.10-linux-x86_64
+
+      - name: Install GNU Arm Embedded Toolchain 10.3-2021.10
+        if: steps.cache-toolchain.outputs.cache-hit != 'true'
+        run: |
+          wget -q https://developer.arm.com/-/media/Files/downloads/gnu-rm/10.3-2021.10/gcc-arm-none-eabi-10.3-2021.10-x86_64-linux.tar.bz2
+          mkdir -p agt/10.3
+          tar -xjf gcc-arm-none-eabi-10.3-2021.10-x86_64-linux.tar.bz2 -C agt/10.3 --strip-components=1
+
+      - name: Build the Tracker+ firmware
+        run: |
+          ID="$(node platforms/desktop/tools/version.js firmware)"
+          make plus BUILD_TAG="$ID" PLUS_POSTFIX="CE_$ID"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-in-app
+          path: build/TrackerPlus_CE_*.ptf
+
   mac-app:
+    needs: firmware
     # Makes the app for both processors. GitHub rarely has a free Apple Silicon runner.
     runs-on: macos-15-intel
     timeout-minutes: 40
@@ -23,6 +56,8 @@ jobs:
         working-directory: platforms/desktop
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tools/version.js reads the history
 
       - name: Install Emscripten
         working-directory: .
@@ -35,6 +70,12 @@ jobs:
         run: |
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
           make -j4
+
+      - name: Put the matching firmware in the app
+        uses: actions/download-artifact@v4
+        with:
+          name: firmware-in-app
+          path: platforms/desktop/app/engine/firmware
 
       - name: Package the app (Apple and Intel processors)
         run: |

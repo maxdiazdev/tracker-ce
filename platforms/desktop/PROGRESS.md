@@ -14,6 +14,8 @@ Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
   load, of one or more files, can be 101 minutes of stereo; the project can hold more. The Sample
   Editor takes 12 min 40 s (Tracker+: 44 s).
 - Projects: a Mac folder stands in for the SD card. Save, open, autosave, save on closing, WAV export.
+- Versions: the app has its matching firmware inside, shows whether the Tracker+ runs it (Tracker >
+  Versions) and copies it to the SD card over USB.
 - Firmware: leaving Desktop Mode loads the Tracker+'s own font again; the waiting text names the app.
 
 ## How it was checked
@@ -28,6 +30,7 @@ Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
 | Sound maths | against real ARM instructions in an emulator |
 | Project, pattern, instrument and settings files | every field at the same place as in the firmware |
 | The packaged app | started and used by a test on a GitHub Mac |
+| Copying firmware to the card | simulated with a folder; the real card and ejecting it: not yet |
 | Real USB connection, sound delay, real projects | not yet: needs Max's Tracker+ |
 
 ## Does not work yet
@@ -44,6 +47,8 @@ Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
 - The Tracker code is compiled to WebAssembly in an Electron app: 32-bit like the Tracker+, so files
   stay compatible, and the USB connection works as in the Chrome test page.
 - The app is not signed with a paid Apple account: macOS asks once before opening it.
+- The app makes no internet connection, so it cannot tell when a new build exists. Versions > Find New
+  Versions opens the builds page in the browser. A new app always brings its firmware.
 - No protocol change: `kProtocolVersion` stays 1.
 - Dividing by zero gives zero, as on the Tracker+ (`tools/arm_division.js`); the code relies on it.
 

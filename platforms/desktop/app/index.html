@@ -24,6 +24,30 @@
   </section>
 </main>
 <div id="message" hidden><p></p><button>Restart</button></div>
+<div id="versions" hidden>
+  <section>
+    <h1>Versions</h1>
+    <dl>
+      <dt>This app</dt><dd id="appVersion"></dd>
+      <dt>Firmware in this app</dt><dd id="includedVersion"></dd>
+      <dt>Firmware on the Tracker+</dt><dd id="trackerVersion"></dd>
+    </dl>
+    <p id="versionState" class="state"></p>
+    <p id="noFirmware" hidden>This copy of the app was built without firmware in it.</p>
+    <ol id="steps" hidden>
+      <li>On the Tracker+, hold Shift and Config to leave Desktop Mode. Then choose Config &gt; USB &gt; Storage.</li>
+      <li id="cards"></li>
+      <li>On the Tracker+, press Exit. Choose Config &gt; Firmware &gt; Firmware update, then <span id="firmwareFile"></span>.</li>
+      <li>Open Desktop Mode again. The versions above should match.</li>
+    </ol>
+    <footer>
+      <button id="latest" title="Opens GitHub in your browser">Find New Versions…</button>
+      <button id="update">Put Firmware on Tracker+</button>
+      <button id="closeVersions">Close</button>
+    </footer>
+  </section>
+</div>
 <script src="window.js"></script>
+<script src="versions.js"></script>
 </body>
 </html>

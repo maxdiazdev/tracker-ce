@@ -1,12 +1,6 @@
 # Install and try Tracker Desktop
 
-Use the app and the firmware from the same commit.
-
-## Firmware
-
-1. Unzip `polyend-tracker-ce-firmware` and copy `TrackerPlus_CE_<commit>.ptf` to `/Firmware/` on the
-   SD card.
-2. On the Tracker+: Config > Firmware > Firmware update.
+The app has the matching firmware inside. Tracker > Versions shows what both run.
 
 ## App
 
@@ -18,6 +12,13 @@ Use the app and the firmware from the same commit.
 
 The app's SD card is the folder Music/Tracker Card. Put **copies** of samples and projects there, laid
 out as on the card (menu Tracker > Show Card Folder).
+
+## Firmware
+
+Install the app first. Then, in the app, choose Tracker > Versions. If the Tracker+ has different
+firmware, choose Put Firmware on Tracker+ and follow the steps there. No card reader is needed: in
+Config > USB > Storage the Tracker+'s SD card is a disk on the Mac. The first time, macOS asks whether
+Tracker Desktop may use files on a removable disk: allow it.
 
 ## Try
 

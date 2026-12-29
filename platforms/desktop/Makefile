@@ -41,6 +41,7 @@ LINK := $(OPT) -sMODULARIZE -sEXPORT_NAME=createTracker -sENVIRONMENT=node,worke
 
 all: $(OUT) $(BUILD)/screen.js
 	@mkdir -p app/engine && cp $(BUILD)/*.js $(BUILD)/*.wasm app/engine/
+	@"`command -v node`" tools/version.js > app/engine/version.json
 
 # The window's picture is drawn in a module of its own, so it never holds up the sound
 $(BUILD)/screen.js: src/screen/screen.cpp src/Ft812.cpp src/Ft812.h
