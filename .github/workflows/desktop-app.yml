@@ -15,14 +15,8 @@ permissions:
 
 jobs:
   mac-app:
-    # Both make the same app, for both processors. GitHub is often short of the Apple ones.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { runner: macos-15, made-on: apple }
-          - { runner: macos-15-intel, made-on: intel }
-    runs-on: ${{ matrix.runner }}
+    # Makes the app for both processors. GitHub rarely has a free Apple Silicon runner.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     defaults:
       run:
@@ -73,12 +67,12 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tracker-desktop-mac-${{ matrix.made-on }}
+          name: tracker-desktop-mac
           path: platforms/desktop/Tracker-Desktop.zip
           compression-level: 0
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-screens-${{ matrix.made-on }}
+          name: test-screens
           path: platforms/desktop/screens

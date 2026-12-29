@@ -10,7 +10,7 @@ Use the app and the firmware from the same commit.
 
 ## App
 
-1. Unzip `tracker-desktop-mac-intel` or `-apple` (the same app, both run on every Mac), then the zip inside it, and move Tracker Desktop to Applications.
+1. Unzip `tracker-desktop-mac` (runs on Apple Silicon and Intel Macs), then the zip inside it, and move Tracker Desktop to Applications.
 2. Open it. macOS stops it the first time, because it is not signed with an Apple account. Go to
    System Settings > Privacy & Security, scroll down and click Open Anyway.
 3. Close the Chrome test page. Connect the Tracker+ by USB and choose Config > USB > Desktop Mode.
