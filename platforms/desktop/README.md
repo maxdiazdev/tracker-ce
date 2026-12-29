@@ -11,6 +11,7 @@ How it works:
 - `src/Ft812.cpp` is the display chip in software. It turns what the Tracker code draws into
   commands for two screens: the window and the Tracker+. Only changed bytes are sent.
 - The messages to the Tracker+ are described in `core/interface/desktopMode/desktopLink.h`.
+- `icon/` is the app icon: `icon.svg`, a simpler drawing for the smallest size, and the `.icns` made from them.
 - A folder on the Mac stands in for the SD card.
 - Samples have 1 GB of memory while they load (Tracker+: 60 MB). After that, long ones play from the
   Mac's disk, so a project can hold far more. The Sample Editor has 256 MB of its own.
