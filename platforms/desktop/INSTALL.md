@@ -27,6 +27,7 @@ Tracker Desktop may use files on a removable disk: allow it.
 1. The window and the Tracker+ show the same Pattern editor.
 2. Pads, buttons and knob work, also when held down or pressed quickly.
 3. Load a sample, record a few steps and press Play. The sound comes out of the Tracker+.
+   Tracker > Sound Output switches it to the Mac and back.
 4. Save a project, restart the app, open it again.
 5. Open a copy of a real project and compare how it sounds.
 6. Unplug the USB cable and plug it in again. Close the app: after 10 seconds the Tracker+ is back to

@@ -26,7 +26,7 @@ const PAD_ROWS = [
 
 const engine = new Worker('engineWorker.js');
 let failed = false;
-let stats = {}, connection = {}, soundName = '', soundOnTracker = false;
+let stats = {}, connection = {}, soundName = '';
 
 function showMessage(text) {
   failed = true;
@@ -192,7 +192,7 @@ function showConnection() {
 }
 
 //-------------------------------------------------- sound
-let sound;
+let sound, soundChoice; // soundChoice: 'tracker' or 'mac', from the menu Tracker > Sound Output
 
 async function startSound(shared) {
   sound = new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
@@ -205,15 +205,26 @@ async function startSound(shared) {
   await chooseOutput();
 }
 
-// The Tracker+ when it is there, otherwise the Mac's own output
+const isTrackerOutput = (device) => /tracker/i.test(device.label);
+const isDefault = (device) => device.deviceId === 'default'; // listed once more under its own name
+
+// The Mac's current output. When that is the Tracker+ itself: the Mac's speakers, or else any other.
+function macOutput(outputs) {
+  const current = outputs.find(isDefault);
+  if (!current || !isTrackerOutput(current)) return undefined;
+  const others = outputs.filter((d) => !isDefault(d) && !isTrackerOutput(d));
+  return others.find((d) => /built-in/i.test(d.label)) || others[0];
+}
+
+// The Tracker+ when it is chosen and there, otherwise the Mac
 async function chooseOutput() {
   const devices = await navigator.mediaDevices.enumerateDevices();
   const outputs = devices.filter((d) => d.kind === 'audiooutput');
-  const tracker = outputs.find((d) => /tracker/i.test(d.label));
+  const tracker = outputs.find((d) => isTrackerOutput(d) && !isDefault(d));
+  const device = (soundChoice === 'tracker' && tracker) || macOutput(outputs);
   try {
-    await sound.setSinkId(tracker ? tracker.deviceId : '');
-    soundOnTracker = !!tracker;
-    soundName = tracker ? tracker.label : 'this computer';
+    await sound.setSinkId(device ? device.deviceId : '');
+    soundName = device ? device.label : 'this computer';
   } catch (e) {
     soundName = `none (${e.message})`;
   }
@@ -254,7 +265,11 @@ function results() {
   ].filter(Boolean).join('\n');
 }
 
-ipcRenderer.on('menu', (_event, what) => {
+ipcRenderer.on('menu', (_event, what, choice) => {
+  if (what === 'sound') {
+    soundChoice = choice;
+    if (sound) chooseOutput();
+  }
   if (what === 'versions') openVersions();
   if (what === 'results') clipboard.writeText(results());
   if (what === 'restart' || what === 'quit') leave(what);
@@ -262,7 +277,8 @@ ipcRenderer.on('menu', (_event, what) => {
 });
 
 async function start() {
-  const { folder } = await ipcRenderer.invoke('start');
+  const { folder, sound: choice } = await ipcRenderer.invoke('start');
+  soundChoice = choice;
   const shared = createRing();
   const channel = new MessageChannel();
   const canvas = $('screen').transferControlToOffscreen();

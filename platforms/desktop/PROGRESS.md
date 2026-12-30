@@ -13,7 +13,8 @@ Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
   Sample Loader, Sample Editor or Sample Recorder. After Shift + Config it stays out until the app was
   gone for 10 s. Its open project stays in memory, and unsaved changes go to its Workspace at once.
 - Sound: samples (long ones stream from disk), pattern playback, sample editor effects, master
-  volume, equalizer. It plays through the Tracker+ when that is there, otherwise the Mac.
+  volume, equalizer. Tracker > Sound Output chooses the Tracker+ (the Mac while it is not there) or the
+  Mac. Never both at once: they would be slightly apart.
 - Samples are no longer limited by the Tracker+'s memory, and the Sample Loader does not show it. One
   load, of one or more files, can be 101 minutes of stereo; the project can hold more. The Sample
   Editor takes 12 min 40 s (Tracker+: 44 s).
@@ -36,6 +37,7 @@ Steps 1-3 are built. Next: Max tests the app on the Tracker+, then reviews.
 | Project, pattern, instrument and settings files | every field at the same place as in the firmware |
 | The packaged app | started and used by a test on a GitHub Mac |
 | Copying firmware to the card | simulated with a folder; the real card and ejecting it: not yet |
+| Choosing the sound output | `tests/app_test.js`, with a made-up list of outputs |
 | Real USB connection, sound delay, real projects | not yet: needs Max's Tracker+ |
 
 ## Does not work yet

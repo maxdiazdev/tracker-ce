@@ -102,6 +102,52 @@ async function checkVersions(app, page, volumes, shot) {
   assert(await page.locator('#versions').isHidden());
 }
 
+// Tracker > Sound Output, with a made-up list of outputs
+async function checkSound(app, page) {
+  const choose = (choice) => app.evaluate(({ Menu }, id) =>
+    Menu.getApplicationMenu().getMenuItemById(id).click(), `sound-${choice}`);
+  const checked = () => app.evaluate(({ Menu }) => ['sound-tracker', 'sound-mac'].filter((id) =>
+    Menu.getApplicationMenu().getMenuItemById(id).checked).join());
+  const plug = (...names) => page.evaluate((labels) => {
+    navigator.mediaDevices.enumerateDevices = async () => labels.map((label, i) =>
+      ({ kind: 'audiooutput', label, deviceId: i ? label : 'default' }));
+    navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
+  }, names);
+  const playsOn = async (output) => {
+    await page.waitForFunction((o) => window.output === o, output, { timeout: 5000 }).catch(async () =>
+      assert.fail(`sound on '${await page.evaluate('window.output')}', not '${output}'`));
+    await page.getByText(`Sound: ${output || 'this computer'}`, { exact: true }).waitFor({ timeout: 5000 });
+  };
+  await page.evaluate(() => {
+    window.realOutputs = navigator.mediaDevices.enumerateDevices;
+    window.realSink = sound.setSinkId;
+    sound.setSinkId = async (id) => { window.output = id; };
+  });
+  const speakers = 'MacBook Speakers (Built-in)', tracker = 'Tracker Plus';
+  assert.strictEqual(await checked(), 'sound-tracker');
+  await plug(`Default - ${speakers}`, speakers, tracker);
+  await playsOn(tracker);
+  await choose('mac');
+  await playsOn('');
+  assert.strictEqual(await checked(), 'sound-mac');
+  await plug(`Default - ${tracker}`, tracker, 'Monitor', speakers); // the Mac itself plays on the Tracker+
+  await playsOn(speakers);
+  await choose('tracker');
+  await playsOn(tracker);
+  await plug(`Default - ${speakers}`, speakers); // unplugged
+  await playsOn('');
+  await choose('mac');
+  const settings = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(settings, 'settings.json'))).sound, 'mac');
+  await choose('tracker');
+  await page.evaluate(() => {
+    navigator.mediaDevices.enumerateDevices = window.realOutputs;
+    sound.setSinkId = window.realSink;
+    return chooseOutput();
+  });
+  console.log('sound output: Tracker+ and Mac chosen');
+}
+
 // The app calls a Tracker+ outside Desktop Mode through the Mac's real MIDI system
 async function checkCall(page) {
   const status = page.locator('#connection');
@@ -165,6 +211,7 @@ async function main() {
   await page.waitForTimeout(700);
   await shot('app_song');
 
+  await checkSound(app, page);
   if (process.platform === 'darwin') await checkCall(page);
   await connectTracker(page, card, shot);
 

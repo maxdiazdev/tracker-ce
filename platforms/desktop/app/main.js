@@ -53,6 +53,14 @@ async function chooseFolder() {
   window.webContents.send('menu', 'restart');
 }
 
+// Where the sound plays: 'tracker' (the Mac when no Tracker+ is there) or 'mac'
+const soundChoice = () => (readSettings().sound === 'mac' ? 'mac' : 'tracker');
+
+function chooseSound(sound) {
+  fs.writeFileSync(settingsFile(), JSON.stringify({ ...readSettings(), sound }));
+  window.webContents.send('menu', 'sound', sound);
+}
+
 function createWindow() {
   window = new BrowserWindow({
     width: 1000, height: 900, minWidth: 520, minHeight: 400,
@@ -74,6 +82,8 @@ function createWindow() {
 }
 
 function createMenu() {
+  const sound = (label, choice) => ({ label, id: `sound-${choice}`, type: 'radio',
+    checked: soundChoice() === choice, click: () => chooseSound(choice) });
   const send = (what) => () => window.webContents.send('menu', what);
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { role: 'appMenu' },
@@ -82,6 +92,8 @@ function createMenu() {
       submenu: [
         { label: 'Show Card Folder', click: () => shell.openPath(cardFolder()) },
         { label: 'Choose Card Folder…', click: chooseFolder },
+        { type: 'separator' },
+        { label: 'Sound Output', submenu: [sound('Tracker+', 'tracker'), sound('Mac', 'mac')] },
         { type: 'separator' },
         { label: 'Versions…', click: send('versions') },
         { label: 'Copy Test Results', click: send('results') },
@@ -123,7 +135,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     allowTracker();
     createMenu();
-    ipcMain.handle('start', () => ({ folder: cardFolder(), version: app.getVersion() }));
+    ipcMain.handle('start', () => ({ folder: cardFolder(), version: app.getVersion(), sound: soundChoice() }));
     // Asking for a serial port needs a user action: this call counts as one
     ipcMain.handle('ask-for-port', () =>
       window.webContents.executeJavaScript('requestTrackerPort()', true));
